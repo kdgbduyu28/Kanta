@@ -1,34 +1,12 @@
+import { createI18n } from '@kdgbduyu28/rn-kit/i18n';
 import { fil } from './fil';
 
-export type Lang = 'en' | 'fil';
-
-let current: Lang = 'en';
+export type { Lang } from '@kdgbduyu28/rn-kit/i18n';
 
 /**
- * Switch languages. Like the theme, call before rendering the tree; the root
- * layout keys the app on the language so every screen re-renders with it.
+ * Translate by English text; untranslated strings fall back to English, `{name}`
+ * placeholders are filled from `vars`, and labels with one number ("87 songs") use the
+ * `{n}` entry. Like the theme, call `setLang` before rendering; the root layout keys
+ * the app on the language so every screen re-renders with it.
  */
-export function setLang(l: Lang) {
-  current = l;
-}
-
-export function getLang(): Lang {
-  return current;
-}
-
-/**
- * Translate by English text. Untranslated strings fall back to English, so new
- * screens work before their Filipino copy is written. `{name}` placeholders are
- * filled from `vars`.
- */
-export function t(text: string, vars?: Record<string, string | number>): string {
-  const s = current === 'fil' ? (fil[text] ?? withNumber(text) ?? text) : text;
-  return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
-}
-
-/** Labels with one number baked in ("5 coins", "₱30 off voucher") share an entry written with {n}. */
-function withNumber(text: string): string | undefined {
-  const nums: string[] = [];
-  const key = text.replace(/\d[\d,.]*/g, (m) => (nums.push(m), '{n}'));
-  return nums.length === 1 ? fil[key]?.replace('{n}', nums[0]) : undefined;
-}
+export const { t, setLang, getLang } = createI18n(fil);
