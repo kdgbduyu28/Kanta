@@ -17,12 +17,14 @@ import * as Media from '../../modules/kanta-media';
 import { Toast } from '../components/Toast';
 import { TrackMenuHost } from '../components/TrackMenu';
 import { t } from '../i18n';
+import { installErrorReporting, reportError } from '../lib/report';
 import { useLibrary } from '../store/library';
 import { usePlayer } from '../store/player';
 import { toast } from '../store/toast';
 import { colors } from '../theme';
 
 void SplashScreen.preventAutoHideAsync();
+installErrorReporting();
 
 // The share sheet only exists on Android; keep the package out of the web preview.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -115,7 +117,8 @@ function ShareHandler() {
 
 /** Shown instead of the app when a screen throws while rendering. Uses the language the
  *  app last set, since the providers above it are gone at this point. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error), [error]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.background }}>
       <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' }}>
