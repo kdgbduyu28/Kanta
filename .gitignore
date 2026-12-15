@@ -49,3 +49,11 @@ docs/design/*.pdf
 # Native module build output
 modules/*/android/build/
 modules/*/android/.cxx/
+
+# Secrets and local settings
+.env
+.env.*
+*.keystore
+key.properties
+.claude/settings.local.json
+!.env.example
