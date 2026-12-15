@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { t } from '../i18n';
 import { colors, fonts, icon, radius } from '../theme';
 
 type Props = {
@@ -38,7 +39,7 @@ export function SearchField({ value, placeholder, onChangeText, onPress, onSubmi
         returnKeyType="search"
       />
       {value ? (
-        <Pressable onPress={() => onChangeText?.('')} hitSlop={10} accessibilityLabel="Clear">
+        <Pressable accessibilityRole="button" onPress={() => onChangeText?.('')} hitSlop={10} accessibilityLabel={t('Clear')}>
           <X size={18} color={colors.textMuted} strokeWidth={icon.stroke} />
         </Pressable>
       ) : null}

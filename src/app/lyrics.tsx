@@ -52,7 +52,7 @@ export default function LyricsScreen() {
   return (
     <View style={[styles.page, { paddingTop: insets.top + 8 }]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Close')}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Close')}>
           <ChevronDown size={26} color={colors.text} strokeWidth={icon.stroke} />
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}>
@@ -81,7 +81,7 @@ export default function LyricsScreen() {
         >
           {lyrics.synced
             ? lyrics.lines.map((l, i) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={i}
                   onLayout={(e) => (offsets.current[i] = e.nativeEvent.layout.y)}
                   onPress={() => Media.seekTo(l.timeMs)}

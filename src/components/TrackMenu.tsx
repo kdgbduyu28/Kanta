@@ -49,7 +49,7 @@ export function TrackMenuHost() {
 
   return (
     <Modal transparent animationType="slide" visible onRequestClose={close} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={close} />
+      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.grab} />
         <View style={styles.head}>
@@ -121,7 +121,7 @@ export function TrackMenuHost() {
               />
             </View>
             {lib.playlists.map((p) => (
-              <Pressable key={p.id} style={styles.item} onPress={() => void addTo(p.id, p.name)}>
+              <Pressable accessibilityRole="button" key={p.id} style={styles.item} onPress={() => void addTo(p.id, p.name)}>
                 <Artwork size={36} radius={6} mosaic={p.covers} />
                 <Text style={type.body}>{p.name}</Text>
                 <Text style={[type.caption, { marginLeft: 'auto' }]}>{t('{n} songs', { n: p.count })}</Text>

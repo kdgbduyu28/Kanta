@@ -71,7 +71,7 @@ export function SourcesList({ compact }: { compact?: boolean }) {
                     : t('Smoother Spotify control. Needs your own Spotify developer app: developer.spotify.com → Create app → redirect URI kanta://spotify-callback, package com.kanta.app.')}
                 </Text>
                 {spotifyConnected ? (
-                  <Pressable onPress={() => (Media.spotifyDisconnect(), refreshStatus())}>
+                  <Pressable accessibilityRole="button" onPress={() => (Media.spotifyDisconnect(), refreshStatus())}>
                     <Text style={styles.link}>{t('Disconnect')}</Text>
                   </Pressable>
                 ) : (
@@ -85,7 +85,7 @@ export function SourcesList({ compact }: { compact?: boolean }) {
                       autoCorrect={false}
                       style={styles.input}
                     />
-                    <Pressable style={styles.connect} disabled={!clientId.trim() || connecting} onPress={connectSpotify}>
+                    <Pressable accessibilityRole="button" style={styles.connect} disabled={!clientId.trim() || connecting} onPress={connectSpotify}>
                       <Text style={styles.connectText}>{connecting ? t('Connecting…') : t('Connect')}</Text>
                     </Pressable>
                   </View>
@@ -155,7 +155,7 @@ function Card(p: {
         <Text style={type.caption}>{p.body}</Text>
       </View>
       {p.action ? (
-        <Pressable style={styles.connect} onPress={p.action.onPress}>
+        <Pressable accessibilityRole="button" style={styles.connect} onPress={p.action.onPress}>
           <Text style={styles.connectText}>{p.action.label}</Text>
         </Pressable>
       ) : p.done ? (

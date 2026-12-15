@@ -61,7 +61,7 @@ export default function LibraryScreen() {
           title={title}
           subtitle={t('{n} songs', { n: songs.length })}
           right={
-            <Pressable onPress={() => router.setParams({ source: undefined, artist: undefined, album: undefined })} hitSlop={10}>
+            <Pressable accessibilityRole="button" onPress={() => router.setParams({ source: undefined, artist: undefined, album: undefined })} hitSlop={10} accessibilityLabel={t('Clear filter')}>
               <X size={22} color={colors.text} strokeWidth={icon.stroke} />
             </Pressable>
           }
@@ -84,7 +84,7 @@ export default function LibraryScreen() {
         title={t('Your Library')}
         subtitle={t('Your saved music in one place')}
         right={
-          <Pressable onPress={() => router.push('/search')} hitSlop={10} accessibilityLabel={t('Search')}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/search')} hitSlop={10} accessibilityLabel={t('Search')}>
             <Search size={icon.size} color={colors.text} strokeWidth={icon.stroke} />
           </Pressable>
         }
@@ -97,7 +97,7 @@ export default function LibraryScreen() {
 
       {tab === 'playlists' ? (
         <View style={{ gap: 4 }}>
-          <Pressable style={styles.newRow} onPress={() => setCreating(true)}>
+          <Pressable accessibilityRole="button" style={styles.newRow} onPress={() => setCreating(true)}>
             <View style={styles.newIcon}>
               <Plus size={22} color={colors.primary} strokeWidth={icon.stroke} />
             </View>
@@ -171,7 +171,7 @@ function SongList({ songs }: { songs: Track[] }) {
 function Row(p: { title: string; subtitle: string; art: ReactNode; onPress: () => void; index: number }) {
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(p.index, 12) * 30).duration(250)}>
-      <Pressable style={styles.row} onPress={p.onPress}>
+      <Pressable accessibilityRole="button" style={styles.row} onPress={p.onPress}>
         {p.art}
         <View style={{ flex: 1 }}>
           <Text style={type.bodyStrong} numberOfLines={1}>
@@ -202,7 +202,7 @@ export function NewPlaylistModal({ visible, onClose }: { visible: boolean; onClo
   const create = useLibrary((s) => s.createPlaylist);
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')} />
       <View style={styles.dialog}>
         <Text style={type.title}>{t('New playlist')}</Text>
         <TextInput

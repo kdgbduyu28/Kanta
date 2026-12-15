@@ -143,7 +143,7 @@ function EditPlaylist({ playlist, onClose }: { playlist: Playlist; onClose: () =
   const rename = useLibrary((s) => s.renamePlaylist);
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')} />
       <View style={styles.dialog}>
         <Text style={type.title}>{t('Edit playlist')}</Text>
         <TextInput value={name} onChangeText={setName} style={styles.input} placeholder={t('Playlist name')} placeholderTextColor={colors.textMuted} />

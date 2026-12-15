@@ -73,7 +73,7 @@ export default function SearchScreen() {
       </View>
 
       {link ? (
-        <Pressable style={styles.addLink} onPress={add} disabled={saving}>
+        <Pressable accessibilityRole="button" style={styles.addLink} onPress={add} disabled={saving}>
           <Link2 size={icon.size} color={colors.primary} strokeWidth={icon.stroke} />
           <View style={{ flex: 1 }}>
             <Text style={type.bodyStrong}>{saving ? t('Saving…') : t('Add to Kanta')}</Text>
@@ -129,7 +129,7 @@ export default function SearchScreen() {
             }
             const isArtist = r.kind === 'artist';
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={`${r.kind}${i}`}
                 style={styles.row}
                 onPress={() =>

@@ -121,7 +121,7 @@ export default function NowPlaying() {
           </View>
           {np.format ? <Text style={[type.caption, { color: colors.primary, marginTop: 4 }]}>{np.format}</Text> : null}
         </View>
-        <Pressable onPress={toggleLike} hitSlop={12} accessibilityLabel={saved?.liked ? t('Remove from Liked Songs') : t('Add to Liked Songs')}>
+        <Pressable accessibilityRole="button" onPress={toggleLike} hitSlop={12} accessibilityLabel={saved?.liked ? t('Remove from Liked Songs') : t('Add to Liked Songs')}>
           <Heart size={26} color={saved?.liked ? colors.primary : colors.text} fill={saved?.liked ? colors.primary : 'transparent'} strokeWidth={icon.stroke} />
         </Pressable>
       </View>
@@ -141,7 +141,7 @@ export default function NowPlaying() {
         <Ctrl label={t('Previous')} onPress={() => Media.previous()}>
           <SkipBack size={28} color={colors.text} fill={colors.text} strokeWidth={icon.stroke} />
         </Ctrl>
-        <Pressable style={styles.playBtn} onPress={() => (playing ? Media.pause() : Media.play())} accessibilityLabel={playing ? t('Pause') : t('Play')}>
+        <Pressable accessibilityRole="button" style={styles.playBtn} onPress={() => (playing ? Media.pause() : Media.play())} accessibilityLabel={playing ? t('Pause') : t('Play')}>
           {playing ? <Pause size={30} color={colors.background} fill={colors.background} /> : <Play size={30} color={colors.background} fill={colors.background} />}
         </Pressable>
         <Ctrl label={t('Next')} onPress={() => Media.next()}>
@@ -159,7 +159,7 @@ export default function NowPlaying() {
         </Ctrl>
       </View>
 
-      <Pressable style={styles.lyricsBtn} onPress={() => router.push('/lyrics')}>
+      <Pressable accessibilityRole="button" style={styles.lyricsBtn} onPress={() => router.push('/lyrics')}>
         <Text style={styles.lyricsText}>♫ {t('Lyrics')}</Text>
       </Pressable>
 
@@ -167,7 +167,7 @@ export default function NowPlaying() {
         <View style={{ marginTop: 28 }}>
           <Text style={[type.title, { marginBottom: 8 }]}>{t('Up next')}</Text>
           {upNext.map((q, i) => (
-            <Pressable key={`${q.trackId}${i}`} style={styles.upRow} onPress={() => void Media.jumpTo(queue.index + 1 + i)}>
+            <Pressable accessibilityRole="button" key={`${q.trackId}${i}`} style={styles.upRow} onPress={() => void Media.jumpTo(queue.index + 1 + i)}>
               <SourceBadge source={q.source} />
               <View style={{ flex: 1 }}>
                 <Text style={type.bodyStrong} numberOfLines={1}>
@@ -188,11 +188,11 @@ export default function NowPlaying() {
 function Header({ onOpen }: { onOpen?: () => void }) {
   return (
     <View style={styles.header}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Close')}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Close')}>
         <ChevronDown size={26} color={colors.text} strokeWidth={icon.stroke} />
       </Pressable>
       <Text style={styles.headerTitle}>{t('NOW PLAYING')}</Text>
-      <Pressable onPress={onOpen} disabled={!onOpen} hitSlop={12} accessibilityLabel={t('Open in app')}>
+      <Pressable accessibilityRole="button" onPress={onOpen} disabled={!onOpen} hitSlop={12} accessibilityLabel={t('Open in app')}>
         <SquareArrowOutUpRight size={20} color={onOpen ? colors.text : 'transparent'} strokeWidth={icon.stroke} />
       </Pressable>
     </View>

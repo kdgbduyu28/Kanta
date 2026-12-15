@@ -1,6 +1,7 @@
 import { MoreHorizontal, Play } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Source } from '../../modules/kanta-media/src/types';
+import { t } from '../i18n';
 import { colors, icon, type } from '../theme';
 import { Artwork } from './Artwork';
 import { SourceBadge } from './SourceBadge';
@@ -36,7 +37,7 @@ export function TrackRow({ title, artist, source, artworkUri, onPress, onMore, p
       {trailingPlay ? (
         <Play size={18} color={colors.text} fill={colors.text} strokeWidth={icon.stroke} />
       ) : onMore ? (
-        <Pressable onPress={onMore} hitSlop={12} accessibilityLabel="More">
+        <Pressable accessibilityRole="button" onPress={onMore} hitSlop={12} accessibilityLabel={t('More options')}>
           <MoreHorizontal size={20} color={colors.textMuted} strokeWidth={icon.stroke} />
         </Pressable>
       ) : null}

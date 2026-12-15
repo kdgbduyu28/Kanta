@@ -18,6 +18,8 @@ export const fil: Record<string, string> = {
   Create: 'Gumawa',
   Continue: 'Magpatuloy',
   Clear: 'Burahin',
+  'Clear filter': 'Alisin ang filter',
+  'More options': 'Iba pang opsyon',
   Allow: 'Payagan',
   Install: 'I-install',
   Connect: 'Ikonekta',

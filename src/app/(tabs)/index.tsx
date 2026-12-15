@@ -43,7 +43,7 @@ export default function Home() {
       </View>
 
       {!access ? (
-        <Pressable style={styles.banner} onPress={() => router.push('/sources')}>
+        <Pressable accessibilityRole="button" style={styles.banner} onPress={() => router.push('/sources')}>
           <Text style={[type.bodyStrong, { flex: 1 }]}>{t('Let Kanta see what is playing')}</Text>
           <Text style={[type.caption, { color: colors.primary }]}>{t('Turn on')}</Text>
         </Pressable>
@@ -53,7 +53,7 @@ export default function Home() {
         <LinearGradient colors={gradient.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <Text style={styles.kicker}>{t('GOOD VIBES ONLY')}</Text>
           <Text style={styles.heroTitle}>{t('Find your\nnext favorite.')}</Text>
-          <Pressable style={styles.heroBtn} onPress={() => router.push('/library')}>
+          <Pressable accessibilityRole="button" style={styles.heroBtn} onPress={() => router.push('/library')}>
             <Play size={12} color={colors.text} fill={colors.text} />
             <Text style={styles.heroBtnText}>{t('Explore music')}</Text>
           </Pressable>
@@ -77,7 +77,7 @@ export default function Home() {
             <View key="recent" style={styles.section}>
               <View style={styles.sectionHead}>
                 <Text style={type.title}>{t('Recently Played')}</Text>
-                <Pressable onPress={() => router.push('/library')}>
+                <Pressable accessibilityRole="button" onPress={() => router.push('/library')}>
                   <Text style={[type.caption, { fontSize: 12 }]}>{t('See all')}</Text>
                 </Pressable>
               </View>
@@ -86,7 +86,7 @@ export default function Home() {
                   const art = tracks.find((x) => x.id === p.trackId)?.artworkUrl;
                   return (
                     <Animated.View key={p.id} entering={FadeInDown.delay(i * 30).duration(250)}>
-                      <Pressable style={styles.tile} onPress={() => openPlay(p)}>
+                      <Pressable accessibilityRole="button" style={styles.tile} onPress={() => openPlay(p)}>
                         <Artwork uri={art} size={100} radius={radius.sm} />
                         <Text style={[type.bodyStrong, { fontSize: 13 }]} numberOfLines={1}>
                           {p.title}
@@ -123,7 +123,7 @@ export default function Home() {
 function SourceCard({ source }: { source: Source }) {
   const bg: Record<Source, string> = { spotify: '#0F5B33', ytmusic: '#7A1020', applemusic: '#7A1530', local: '#4C1D95' };
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       style={[styles.sourceCard, { backgroundColor: bg[source] }]}
       onPress={() => router.push({ pathname: '/library', params: { source } })}
     >

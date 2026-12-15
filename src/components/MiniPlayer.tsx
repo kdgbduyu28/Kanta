@@ -5,6 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import * as Media from '../../modules/kanta-media';
 import { positionNow } from '../lib/position';
 import { useNow } from '../lib/useNow';
+import { t } from '../i18n';
 import { usePlayer } from '../store/player';
 import { colors, icon, radius, type } from '../theme';
 import { Artwork } from './Artwork';
@@ -32,14 +33,14 @@ export function MiniPlayer() {
             </Text>
           </View>
         </View>
-        <Pressable onPress={() => (playing ? Media.pause() : Media.play())} hitSlop={10} accessibilityLabel={playing ? 'Pause' : 'Play'}>
+        <Pressable accessibilityRole="button" onPress={() => (playing ? Media.pause() : Media.play())} hitSlop={10} accessibilityLabel={playing ? t('Pause') : t('Play')}>
           {playing ? (
             <Pause size={22} color={colors.text} fill={colors.text} strokeWidth={icon.stroke} />
           ) : (
             <Play size={22} color={colors.text} fill={colors.text} strokeWidth={icon.stroke} />
           )}
         </Pressable>
-        <Pressable onPress={() => Media.next()} hitSlop={10} accessibilityLabel="Next">
+        <Pressable accessibilityRole="button" onPress={() => Media.next()} hitSlop={10} accessibilityLabel={t('Next')}>
           <SkipForward size={22} color={colors.text} fill={colors.text} strokeWidth={icon.stroke} />
         </Pressable>
         <View style={styles.progress}>

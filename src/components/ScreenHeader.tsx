@@ -12,7 +12,7 @@ export function ScreenHeader({ title, subtitle, back, right }: Props) {
     <View style={styles.wrap}>
       <View style={styles.row}>
         {back ? (
-          <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
             <ChevronLeft size={26} color={colors.text} strokeWidth={icon.stroke} />
           </Pressable>
         ) : null}

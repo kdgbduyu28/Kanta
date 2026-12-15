@@ -57,7 +57,7 @@ export default function Equalizer() {
       <Text style={type.caption}>{t('The equalizer works on music on this phone. Spotify, YouTube Music and Apple Music have their own.')}</Text>
 
       <Modal transparent visible={naming} animationType="fade" onRequestClose={() => setNaming(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setNaming(false)} />
+        <Pressable accessibilityRole="button" style={styles.backdrop} onPress={() => setNaming(false)} accessibilityLabel={t('Close')} />
         <View style={styles.dialog}>
           <Text style={type.title}>{t('Save Preset')}</Text>
           <TextInput value={name} onChangeText={setName} autoFocus placeholder={t('Preset name')} placeholderTextColor={colors.textMuted} style={styles.input} />

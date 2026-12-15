@@ -17,23 +17,23 @@ type Props = {
   colors?: [string, string];
 };
 
-/** Cover art; without one it is the PDF's purple gradient tile with a note icon. */
+/** Cover art (decorative: the title is always next to it); without one it is the PDF's purple gradient tile with a note icon. */
 export function Artwork({ uri, size, radius = 12, fallbackIcon: Icon = Music, mosaic, colors: tint }: Props) {
   const box = { width: size, height: size, borderRadius: radius };
   if (mosaic && mosaic.length >= 4) {
     const half = size / 2;
     return (
-      <View style={[box, styles.mosaic]}>
+      <View style={[box, styles.mosaic]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {mosaic.slice(0, 4).map((m, i) => (
-          <Image key={i} source={{ uri: m }} style={{ width: half, height: half }} contentFit="cover" />
+          <Image key={i} accessible={false} source={{ uri: m }} style={{ width: half, height: half }} contentFit="cover" />
         ))}
       </View>
     );
   }
   const cover = uri ?? mosaic?.[0];
-  if (cover) return <Image source={{ uri: cover }} style={box} contentFit="cover" transition={150} />;
+  if (cover) return <Image accessible={false} source={{ uri: cover }} style={box} contentFit="cover" transition={150} />;
   return (
-    <LinearGradient colors={tint ?? gradient.art} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, styles.center]}>
+    <LinearGradient colors={tint ?? gradient.art} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, styles.center]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Icon size={size * 0.38} color={colors.text} strokeWidth={1.6} />
     </LinearGradient>
   );
