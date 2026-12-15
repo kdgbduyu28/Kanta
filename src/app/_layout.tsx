@@ -6,10 +6,11 @@ import {
   useFonts,
 } from '@expo-google-fonts/inter';
 import { router, Stack, useSegments } from 'expo-router';
+import type { ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Media from '../../modules/kanta-media';
@@ -110,4 +111,26 @@ function ShareHandler() {
     );
   }, [hasShareIntent, incoming, resetShareIntent, saveText]);
   return null;
+}
+
+/** Shown instead of the app when a screen throws while rendering. Uses the language the
+ *  app last set, since the providers above it are gone at this point. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.background }}>
+      <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: colors.text, textAlign: 'center' }}>
+        {t('Something went wrong')}
+      </Text>
+      <Text style={{ marginTop: 8, fontSize: 15, color: colors.textMuted, textAlign: 'center', maxWidth: 360 }}>
+        {t('This screen hit an error. Try again, and if it keeps happening, restart the app.')}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void retry()}
+        style={({ pressed }) => ({ marginTop: 20, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 999, backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 })}
+      >
+        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>{t('Retry')}</Text>
+      </Pressable>
+    </View>
+  );
 }

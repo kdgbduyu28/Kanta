@@ -301,4 +301,10 @@ export const fil: Record<string, string> = {
   // Contact
   CONTACT: 'MAKIPAG-UGNAYAN',
   'A bug, a missing feature or an idea? Email us.': 'May bug, kulang na feature o ideya? I-email kami.',
+
+  // Error screen
+  'Something went wrong': 'May nagkaproblema',
+  'This screen hit an error. Try again, and if it keeps happening, restart the app.':
+    'Nagka-error ang screen na ito. Subukan ulit, at kung paulit-ulit, i-restart ang app.',
+  Retry: 'Subukan ulit',
 };
