@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 
+/** Long enough to read: at least 3 s, more for long messages, at most 8 s. */
+export const toastMs = (m: string) => Math.min(8000, Math.max(3000, 1200 + m.length * 60));
+
 type ToastState = { message: string | null; id: number; show: (m: string) => void; hide: () => void };
 
 export const useToast = create<ToastState>((set, get) => ({
@@ -10,7 +13,7 @@ export const useToast = create<ToastState>((set, get) => ({
     set({ message, id });
     setTimeout(() => {
       if (get().id === id) set({ message: null });
-    }, 2800);
+    }, toastMs(message));
   },
   hide: () => set({ message: null }),
 }));
