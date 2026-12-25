@@ -59,7 +59,9 @@ npx expo run:android
 - `cd android && ./gradlew :kanta-media:testDebugUnitTest` — Kotlin queue/audio rules
 - `npm run web` — screens with sample data in a browser (no playback)
 - `./scripts/release.sh --apk` — tag and let GitHub Actions build the APK into Releases
-- CI (`.github/workflows/ci.yml`) runs the JS tests, typecheck, lint and Kotlin unit tests on every push
+- `npm run build:web && npm run test:e2e` — the same preview in Chromium: axe, keyboard, dialogs
+- CI (`.github/workflows/ci.yml`) runs all of these, the typecheck and lint on every push to main and pull request
+- [docs/first-phone-test.md](docs/first-phone-test.md) — what to check on a real phone
 
 Structure: `src/app` (screens, expo-router), `src/lib` (pure logic), `src/db` (SQLite), `src/store`
 (zustand), `modules/kanta-media` (Kotlin: media sessions, queue engine, Media3 local player, EQ).
