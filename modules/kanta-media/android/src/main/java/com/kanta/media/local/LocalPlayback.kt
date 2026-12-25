@@ -69,15 +69,17 @@ class LocalPlayback(private val context: Context) {
 
     /**
      * Swaps the songs after the one playing, which goes on untouched. Returns the playing song's
-     * index in the run, or null when the player has nothing loaded yet.
+     * index in the run, or null when the player has nothing loaded yet. `forgetPlayed` also drops the
+     * songs before it, so Previous on the lock screen can't go back into an old shuffle order.
      */
-    fun replaceUpcoming(items: List<QueueItemK>): Int? {
+    fun replaceUpcoming(items: List<QueueItemK>, forgetPlayed: Boolean): Int? {
         val c = controller ?: return null
         if (c.mediaItemCount == 0) return null
         LocalPlayerService.instance?.cancelFade() // it may be fading into a song that is no longer next
         val next = c.currentMediaItemIndex + 1
         if (next < c.mediaItemCount) c.removeMediaItems(next, c.mediaItemCount)
         if (items.isNotEmpty()) c.addMediaItems(items.map { toMediaItem(it) })
+        if (forgetPlayed && next > 1) c.removeMediaItems(0, next - 1)
         return runIndex(c)
     }
 

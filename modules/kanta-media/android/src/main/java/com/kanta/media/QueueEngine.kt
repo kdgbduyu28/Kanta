@@ -104,7 +104,7 @@ class QueueEngine(private val context: Context) {
         }
         persist()
         emitState()
-        syncLocalRun()
+        syncLocalRun(orderChanged = true)
     }
 
     fun setRepeat(r: Repeat) {
@@ -229,12 +229,15 @@ class QueueEngine(private val context: Context) {
         KantaCore.local.play(run, 0, repeatOne = repeat == Repeat.ONE)
     }
 
-    /** The order changed (shuffle, "Play next"): give the player the new songs after the one playing. */
-    private fun syncLocalRun() {
+    /**
+     * Shuffle or "Play next": give the player the new songs after the one playing. `orderChanged`: the
+     * songs before it are no longer the ones the queue has there either.
+     */
+    private fun syncLocalRun(orderChanged: Boolean = false) {
         if (!active || !localRun) return
         val rest = localSongs(cursor + 1)
         // null: the player is still getting ready, so nothing is heard yet and it can simply start again.
-        val playing = KantaCore.local.replaceUpcoming(rest) ?: return startLocalRun()
+        val playing = KantaCore.local.replaceUpcoming(rest, forgetPlayed = orderChanged) ?: return startLocalRun()
         localRunStart = cursor - playing
         localRunEnd = cursor + rest.size
     }
