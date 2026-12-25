@@ -3,6 +3,11 @@ import type { Source } from '../modules/kanta-media/src/types';
 
 export const colors = {
   primary: '#A855F7',
+  /** Purple for small text: the design's purple is too dark to read on a card (3.9:1). */
+  primaryText: '#C084FC',
+  /** Purple behind white text (buttons, chosen chips); white on the design's purple is only 3.7:1. */
+  primaryFill: '#9333EA',
+  onPrimary: '#F8F6FC',
   accent: '#6826F5',
   background: '#08090E',
   surface: '#24222E',
@@ -43,10 +48,15 @@ export const type = {
   caption: { fontFamily: fonts.regular, fontSize: 11, lineHeight: 15, color: colors.textMuted },
 } as const;
 
+/** Smallest touch area for a control, in dp (Android's own guideline). */
+export const TOUCH = 48;
+
 export const icon = { size: 20, stroke: 1.8 } as const;
 
 export const gradient = {
   primary: [colors.primary, colors.accent] as [string, string],
+  /** The primary gradient, darkened at its light end so button labels can be read. */
+  button: [colors.primaryFill, colors.accent] as [string, string],
   hero: ['#7C3AED', '#3B1475'] as [string, string],
   art: ['#9333EA', '#4C1D95'] as [string, string],
 };

@@ -8,7 +8,7 @@ const URL_RE = /(spotify:[a-z]+:[A-Za-z0-9]+|https?:\/\/[^\s<>"']+)/g;
 /** Finds the first Spotify / YouTube (Music) / Apple Music link inside shared text. */
 export function parseMusicLink(text: string): ParsedLink | null {
   for (const m of text.matchAll(URL_RE)) {
-    const p = parseOne(m[0].replace(/[).,!?]+$/, ''));
+    const p = parseOne(m[0].replace(/[)\]}.,;:!?”’…]+$/, ''));
     if (p) return p;
   }
   return null;
@@ -49,7 +49,8 @@ function parseOne(raw: string): ParsedLink | null {
   }
   if (host === 'youtu.be' && parts[0]) return ytTrack(parts[0]);
 
-  if (host === 'music.apple.com') {
+  // geo.music.apple.com is what Apple's own link tools hand out.
+  if (host === 'music.apple.com' || host === 'geo.music.apple.com') {
     const store = parts[0] && parts[0].length === 2 ? parts[0] : 'us';
     const rest = parts[0]?.length === 2 ? parts.slice(1) : parts;
     const songInAlbum = u.searchParams.get('i');

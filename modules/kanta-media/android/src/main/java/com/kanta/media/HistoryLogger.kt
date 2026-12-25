@@ -1,10 +1,20 @@
 package com.kanta.media
 
+/** One song that was listened to, ready to be stored. */
+data class HeardSong(
+    val source: String,
+    val title: String,
+    val artist: String,
+    val mediaId: String?,
+    val startedAt: Long,
+    val listenedMs: Long,
+)
+
 /**
- * Writes a `plays` row for every song heard for 30 s or more, in any of the apps,
- * even while Kanta's screens are closed.
+ * Adds up how long each song is heard, in any of the apps, even while Kanta's screens are closed.
+ * Songs heard for 30 s or more go to `log`.
  */
-class HistoryLogger {
+class HistoryLogger(private val ownPkg: String, private val log: (HeardSong) -> Unit) {
     private data class Current(
         val source: String,
         val title: String,
@@ -23,7 +33,7 @@ class HistoryLogger {
     }
 
     fun onSnapshot(s: SessionSnapshot, now: Long = System.currentTimeMillis()) {
-        val source = SessionPick.sourceFor(s.pkg, KantaCore.app.packageName) ?: return
+        val source = SessionPick.sourceFor(s.pkg, ownPkg) ?: return
         val title = s.title ?: return
         val artist = s.artist ?: ""
         var c = current[s.pkg]
@@ -35,28 +45,29 @@ class HistoryLogger {
             c = Current(source, title, artist, s.mediaId, now)
             current[s.pkg] = c
         }
-        if (s.playing) {
+        // Buffering is silence: a song stuck without a connection isn't being listened to.
+        if (s.state == PS.PLAYING) {
             if (c.playingSince == null) c.playingSince = now
         } else {
-            c.playingSince?.let { c.listenedMs += now - it }
-            c.playingSince = null
+            settle(c, now)
             if (s.state == PS.STOPPED || s.state == PS.NONE) finish(s.pkg, now)
         }
     }
 
-    private fun finish(pkg: String, now: Long) {
-        val c = current.remove(pkg) ?: return
+    /** The app closed or its session ended. Without this its last song would count on forever. */
+    fun onGone(pkg: String, now: Long = System.currentTimeMillis()) = finish(pkg, now)
+
+    /** Finish everything (notification access lost, service shutting down). */
+    fun flush(now: Long = System.currentTimeMillis()) = current.keys.toList().forEach { finish(it, now) }
+
+    private fun settle(c: Current, now: Long) {
         c.playingSince?.let { c.listenedMs += now - it }
-        if (!shouldLog(c.listenedMs) || !KantaCore.historyEnabled) return
-        val db = KantaCore.db
-        val trackId = db.findTrackId(c.source, SessionPick.sourceIdFromMediaId(c.source, c.mediaId), c.title, c.artist)
-        db.insertPlay(trackId, c.source, c.title, c.artist, c.startedAt, c.listenedMs)
-        KantaCore.emit("historyChanged", null)
+        c.playingSince = null
     }
 
-    /** Flush everything (service shutting down). */
-    fun flush() {
-        val now = System.currentTimeMillis()
-        current.keys.toList().forEach { finish(it, now) }
+    private fun finish(pkg: String, now: Long) {
+        val c = current.remove(pkg) ?: return
+        settle(c, now)
+        if (shouldLog(c.listenedMs)) log(HeardSong(c.source, c.title, c.artist, c.mediaId, c.startedAt, c.listenedMs))
     }
 }

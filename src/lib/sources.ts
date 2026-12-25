@@ -1,4 +1,5 @@
 import type { Source, StreamingSource } from '../../modules/kanta-media/src/types';
+import { t } from '../i18n';
 
 export const SOURCES: Source[] = ['spotify', 'ytmusic', 'applemusic', 'local'];
 export const STREAMING: StreamingSource[] = ['spotify', 'ytmusic', 'applemusic'];
@@ -20,6 +21,8 @@ const NAMES: Record<Source, string> = {
 export function sourceName(s: Source): string {
   return NAMES[s];
 }
+
+export const sourceLabel = (s: Source): string => (s === 'local' ? t('On this phone') : sourceName(s));
 
 export function sourceForPackage(pkg: string): Source | null {
   for (const s of STREAMING) if (PACKAGES[s] === pkg) return s;

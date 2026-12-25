@@ -23,17 +23,17 @@ export function Artwork({ uri, size, radius = 12, fallbackIcon: Icon = Music, mo
   if (mosaic && mosaic.length >= 4) {
     const half = size / 2;
     return (
-      <View style={[box, styles.mosaic]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[box, styles.mosaic]} aria-hidden>
         {mosaic.slice(0, 4).map((m, i) => (
-          <Image key={i} accessible={false} source={{ uri: m }} style={{ width: half, height: half }} contentFit="cover" />
+          <Image key={i} accessible={false} alt="" source={{ uri: m }} style={{ width: half, height: half }} contentFit="cover" />
         ))}
       </View>
     );
   }
   const cover = uri ?? mosaic?.[0];
-  if (cover) return <Image accessible={false} source={{ uri: cover }} style={box} contentFit="cover" transition={150} />;
+  if (cover) return <Image accessible={false} alt="" source={{ uri: cover }} style={box} contentFit="cover" transition={150} />;
   return (
-    <LinearGradient colors={tint ?? gradient.art} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, styles.center]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <LinearGradient colors={tint ?? gradient.art} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[box, styles.center]} aria-hidden>
       <Icon size={size * 0.38} color={colors.text} strokeWidth={1.6} />
     </LinearGradient>
   );

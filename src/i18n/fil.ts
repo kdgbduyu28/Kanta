@@ -14,12 +14,13 @@ export const fil: Record<string, string> = {
   Cancel: 'Kanselahin',
   Save: 'I-save',
   Delete: 'Burahin',
-  Edit: 'I-edit',
   Create: 'Gumawa',
   Continue: 'Magpatuloy',
   Clear: 'Burahin',
   'Clear filter': 'Alisin ang filter',
-  'More options': 'Iba pang opsyon',
+  'More options for {title}': 'Iba pang opsyon para sa {title}',
+  Show: 'Ipakita',
+  Ready: 'Handa na',
   Allow: 'Payagan',
   Install: 'I-install',
   Connect: 'Ikonekta',
@@ -106,6 +107,7 @@ export const fil: Record<string, string> = {
   'Playlist • {n} songs • {time}': 'Playlist • {n} kanta • {time}',
   Play: 'I-play',
   Shuffle: 'Shuffle',
+  'Delete playlist': 'Burahin ang playlist',
   'Delete playlist?': 'Burahin ang playlist?',
   '"{name}" will be removed. Songs stay in your library.': 'Mabubura ang "{name}". Mananatili ang mga kanta sa library mo.',
   'Edit playlist': 'I-edit ang playlist',
@@ -139,16 +141,25 @@ export const fil: Record<string, string> = {
   Previous: 'Nakaraan',
   Next: 'Susunod',
   Pause: 'I-pause',
-  Repeat: 'Ulitin',
+  'Repeat: off': 'Ulitin: naka-off',
+  'Repeat: all songs': 'Ulitin: lahat ng kanta',
+  'Repeat: this song': 'Ulitin: ang kantang ito',
+  'Now playing': 'Tumutugtog ngayon',
+  'Now playing: {song}': 'Tumutugtog ngayon: {song}',
+  '{now} of {total}': '{now} sa {total}',
   Lyrics: 'Lyrics',
   'Up next': 'Susunod',
-  'Open in app': 'Buksan sa app',
+  'Loading lyrics': 'Kinukuha ang lyrics',
+  'Music only': 'Musika lang',
   'No lyrics found': 'Walang nahanap na lyrics',
   'Lyrics from LRCLIB': 'Lyrics mula sa LRCLIB',
 
   // Saving
   'Saved to Kanta: {title}': 'Na-save sa Kanta: {title}',
   "That link isn't a Spotify, YouTube Music or Apple Music song": 'Hindi kanta mula sa Spotify, YouTube Music o Apple Music ang link na iyan',
+  "Couldn't save this song. Try again.": 'Hindi na-save ang kantang ito. Subukan ulit.',
+  "{app} isn't installed on this phone": 'Hindi naka-install ang {app} sa phone na ito',
+  "Kanta can't find this file. Rescan your music files in Sources.": 'Hindi makita ng Kanta ang file na ito. I-scan ulit ang mga music file mo sa Mga App.',
   'Playback works in the Android app': 'Sa Android app gumagana ang pagtugtog',
   'Opens in {app} on Android': 'Bubukas sa {app} sa Android',
 
@@ -195,6 +206,7 @@ export const fil: Record<string, string> = {
   'Play music files saved on this phone, with equalizer, crossfade and lossless playback.':
     'Patugtugin ang mga music file sa phone na ito, may equalizer, crossfade at lossless.',
   Rescan: 'I-scan ulit',
+  "Couldn't read the music files. Try again.": 'Hindi mabasa ang mga music file. Subukan ulit.',
   'Music files updated': 'Na-update ang mga music file',
   'Play the next song while the phone is locked': 'Patugtugin ang susunod na kanta kahit naka-lock ang phone',
   '"Display over other apps" lets Kanta open the next song in a different app from the background. Without it, Kanta shows an "Up next" notification you tap.':
@@ -289,6 +301,8 @@ export const fil: Record<string, string> = {
   'When Android won’t let Kanta open the next song from the background, show a notification you tap to play it.':
     'Kapag hindi pinayagan ng Android na buksan ng Kanta ang susunod na kanta mula sa background, magpakita ng abisong ita-tap mo para patugtugin ito.',
 
+  'Android has to allow notifications for Kanta first': 'Kailangan munang payagan ng Android ang mga abiso ng Kanta',
+
   // Privacy
   'Kanta reads only media info from your music apps: song, artist, album, cover and position. It does not read your other notifications.':
     'Media info lang ang binabasa ng Kanta sa mga music app mo: kanta, artist, album, cover at posisyon. Hindi nito binabasa ang iba mong abiso.',
@@ -305,6 +319,9 @@ export const fil: Record<string, string> = {
   'A bug, a missing feature or an idea? Email us.': 'May bug, kulang na feature o ideya? I-email kami.',
 
   // Error screen
+  "Your library didn't open": 'Hindi nabuksan ang library mo',
+  'Nothing was deleted. Try again, and if it keeps happening, restart the phone.':
+    'Walang nabura. Subukan ulit, at kung paulit-ulit, i-restart ang phone.',
   'Something went wrong': 'May nagkaproblema',
   'This screen hit an error. Try again, and if it keeps happening, restart the app.':
     'Nagka-error ang screen na ito. Subukan ulit, at kung paulit-ulit, i-restart ang app.',

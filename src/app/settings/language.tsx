@@ -1,11 +1,9 @@
-import { Check } from 'lucide-react-native';
 import { View } from 'react-native';
 import { ListRow } from '../../components/ListRow';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { t, type Lang } from '../../i18n';
 import { useLibrary } from '../../store/library';
-import { colors } from '../../theme';
 
 const LANGS: { id: Lang; name: string }[] = [
   { id: 'en', name: 'English' },
@@ -17,13 +15,12 @@ export default function Language() {
   return (
     <Screen>
       <ScreenHeader title={t('Language')} back />
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={t('Language')}>
         {LANGS.map((l) => (
           <ListRow
             key={l.id}
             title={l.name}
-            chevron={false}
-            right={prefs.lang === l.id ? <Check size={20} color={colors.primary} /> : null}
+            selected={prefs.lang === l.id}
             onPress={() => void setPref('lang', l.id)}
           />
         ))}

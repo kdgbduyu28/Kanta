@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { heading } from '../lib/a11y';
 import { colors, type } from '../theme';
 import { GradientButton } from './GradientButton';
 
@@ -20,7 +21,7 @@ export function EmptyState({ icon: Icon, title, body, action }: EmptyStateProps)
           <Icon size={28} color={colors.primary} strokeWidth={1.8} />
         </View>
       ) : null}
-      <Text style={[type.title, styles.center]}>{title}</Text>
+      <Text {...heading(2)} style={[type.title, styles.center]}>{title}</Text>
       <Text style={[type.body, styles.center, { color: colors.textMuted }]}>{body}</Text>
       {action ? <GradientButton label={action.label} onPress={action.onPress} style={{ marginTop: 8 }} /> : null}
     </View>

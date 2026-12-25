@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Bell, CircleHelp, Link2, Settings2, Shield, SlidersHorizontal } from 'lucide-react-native';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { GradientButton } from '../../components/GradientButton';
+import { IconButton } from '../../components/IconButton';
 import { ListRow } from '../../components/ListRow';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -24,13 +25,13 @@ export default function Profile() {
       <ScreenHeader
         title={t('Profile')}
         right={
-          <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Settings')}>
+          <IconButton onPress={() => router.push('/settings')} label={t('Settings')} style={{ marginRight: -13 }}>
             <Settings2 size={22} color={colors.text} strokeWidth={1.8} />
-          </Pressable>
+          </IconButton>
         }
       />
       <View style={styles.center}>
-        <LinearGradient colors={gradient.primary} style={styles.avatar}>
+        <LinearGradient aria-hidden colors={gradient.primary} style={styles.avatar}>
           <Text style={styles.initials}>{initials(prefs.name)}</Text>
         </LinearGradient>
         <Text style={[type.title, { marginTop: 12 }]}>{prefs.name || t('Music lover')}</Text>
@@ -54,7 +55,7 @@ export default function Profile() {
           grouped
           icon={CircleHelp}
           title={t('Help & Support')}
-          onPress={() => void Linking.openURL('https://github.com/kdgbduyu28/Kanta#readme')}
+          onPress={() => void Linking.openURL('https://github.com/kdgbduyu28/Kanta#readme').catch(() => {})}
         />
       </View>
     </Screen>
@@ -63,7 +64,7 @@ export default function Profile() {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <View style={{ alignItems: 'center', flex: 1 }}>
+    <View style={{ alignItems: 'center', flex: 1 }} accessible accessibilityLabel={`${label}: ${value}`} role="group">
       <Text style={[type.heading, { fontSize: 20 }]}>{value}</Text>
       <Text style={type.caption}>{label}</Text>
     </View>

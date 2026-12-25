@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentType, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { colors, gradient, icon as iconTok, radius, type } from '../theme';
+import { colors, gradient, icon as iconTok, radius, TOUCH, type } from '../theme';
 
 type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -32,7 +32,7 @@ export function GradientButton({ label, onPress, icon: Icon, variant = 'primary'
       style={({ pressed }) => [styles.base, style, { opacity: disabled ? 0.4 : pressed ? 0.85 : 1 }]}
     >
       {variant === 'primary' ? (
-        <LinearGradient colors={gradient.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fill}>
+        <LinearGradient colors={gradient.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fill}>
           {content}
         </LinearGradient>
       ) : (
@@ -44,8 +44,8 @@ export function GradientButton({ label, onPress, icon: Icon, variant = 'primary'
 
 const styles = StyleSheet.create({
   base: { borderRadius: radius.sm, overflow: 'hidden' },
-  fill: { height: 48, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  fill: { minHeight: TOUCH, paddingHorizontal: 20, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   secondary: { backgroundColor: colors.surface },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  label: { ...type.bodyStrong, fontSize: 15 },
+  label: { ...type.bodyStrong, fontSize: 15, flexShrink: 1, textAlign: 'center' },
 });

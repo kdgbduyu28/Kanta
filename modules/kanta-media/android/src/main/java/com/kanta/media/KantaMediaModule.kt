@@ -107,6 +107,7 @@ class KantaMediaModule : Module() {
         // ---- On this phone ----
 
         AsyncFunction("scanLocalLibrary") { LocalLibraryScanner.scan(ctx) }
+        AsyncFunction("getStorageVolumes") { LocalLibraryScanner.volumes(ctx) }
         Function("setAudioSettings") { s: Map<String, Any?> ->
             val settings = AudioSettingsK.fromMap(s)
             KantaCore.prefs.edit().putString("audio", settings.toJson()).apply()

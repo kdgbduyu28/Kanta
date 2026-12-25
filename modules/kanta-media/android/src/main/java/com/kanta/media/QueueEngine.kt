@@ -22,8 +22,20 @@ class QueueEngine(private val context: Context) {
     private var startedAt = 0L
     private var startedPkg: String? = null
     private var awaitingTap: QueueItemK? = null
-    private var localRunStart = -1
-    private var localRunLen = 0
+    private var follow: Follow? = null
+
+    /** Songs in a row that couldn't be started, so a queue of broken ones ends. */
+    private var failures = 0
+
+    /** Kanta's own player has part of the queue. */
+    private var localRun = false
+    /** Queue position of the player's song 0. Below zero when a shuffle moved the playing song to the front. */
+    private var localRunStart = 0
+    /** Queue position of the last song the player was given. */
+    private var localRunEnd = 0
+
+    /** What JS reads, from its own thread. Everything else here belongs to the main thread. */
+    @Volatile private var published: Map<String, Any?> = buildState()
 
     /** How close to the end a song must be to count as finished (tune from Phase 0 check 6). */
     private val endWindowMs: Long get() = KantaCore.prefs.getLong("endWindowMs", 3000)
@@ -33,7 +45,11 @@ class QueueEngine(private val context: Context) {
     fun current(): QueueItemK? = order.getOrNull(cursor)?.let { items.getOrNull(it) }
 
     fun restore() {
-        val q = KantaCore.db.loadQueue() ?: return
+        KantaCore.db.loadQueue { q -> if (q != null) KantaCore.main.post { applySaved(q) } }
+    }
+
+    private fun applySaved(q: KantaDb.SavedQueue) {
+        if (items.isNotEmpty()) return // The user was faster and already plays something.
         items = q.items.toMutableList()
         order = q.order
         cursor = q.cursor.coerceIn(-1, order.size - 1)
@@ -63,6 +79,7 @@ class QueueEngine(private val context: Context) {
         order = order.toMutableList().apply { add(cursor + 1, idx) }.toIntArray()
         persist()
         emitState()
+        syncLocalRun()
         // Spotify kit: line it up inside Spotify too when it's the very next song.
         if (item.source == "spotify" && current()?.source == "spotify" && SpotifyRemote.isConnected) {
             SpotifyRemote.queue(spotifyUri(item.link))
@@ -87,6 +104,7 @@ class QueueEngine(private val context: Context) {
         }
         persist()
         emitState()
+        syncLocalRun(orderChanged = true)
     }
 
     fun setRepeat(r: Repeat) {
@@ -116,14 +134,17 @@ class QueueEngine(private val context: Context) {
 
     fun play() {
         val item = current()
-        if (active && awaitingTap != null && item != null) {
-            // The "Up next" song hasn't started yet: start it now (we're in the foreground).
+        if (active && item != null && (awaitingTap != null || currentSnapshot() == null)) {
+            // The "Up next" song hasn't started yet, or its app was closed: start it now (we're in the foreground).
             return startCurrent(fromForeground = true)
         }
         routeOrLocal({ KantaCore.local.resume() }) { KantaCore.watcher.play() }
     }
 
-    fun pause() = routeOrLocal({ KantaCore.local.pause() }) { KantaCore.watcher.pause() }
+    fun pause() {
+        starter.cancel() // or its "is it playing yet?" check would undo the pause
+        routeOrLocal({ KantaCore.local.pause() }) { KantaCore.watcher.pause() }
+    }
 
     fun seekTo(ms: Long) = routeOrLocal({ KantaCore.local.seekTo(ms) }) { KantaCore.watcher.seekTo(ms) }
 
@@ -143,8 +164,10 @@ class QueueEngine(private val context: Context) {
 
     private fun startCurrent(fromForeground: Boolean) {
         val item = current() ?: return
+        starter.cancel()
         startedAt = now()
         awaitingTap = null
+        localRun = false
         notifier.cancel()
         emitState()
 
@@ -153,45 +176,75 @@ class QueueEngine(private val context: Context) {
         startedPkg?.takeIf { it != pkg && it != context.packageName }?.let { KantaCore.watcher.pausePkg(it) }
         if (item.source != "local" && KantaCore.local.isActive) KantaCore.local.pause()
         startedPkg = pkg
+        follow = Follow(item, pkg?.let { KantaCore.watcher.snapshotFor(it) })
 
-        if (item.source == "local") return startLocalRun()
+        if (item.source == "local") {
+            failures = 0
+            return startLocalRun()
+        }
 
         if (item.source == "spotify" && SpotifyRemote.isConnected) {
+            failures = 0
             SpotifyRemote.play(spotifyUri(item.link))
             queueAheadInSpotify()
             return
         }
         when (starter.start(item, fromForeground)) {
-            Starter.Result.Started -> Unit
+            Starter.Result.Started -> failures = 0
             Starter.Result.NeedsTap -> {
+                failures = 0
                 awaitingTap = item
                 notifier.post(item, starter)
             }
             Starter.Result.AppMissing -> {
-                Toast.makeText(context, "Skipped ${item.title}: app isn't installed", Toast.LENGTH_SHORT).show()
-                advanceAfterEnd(fromForeground)
+                if (failures++ == 0) Toast.makeText(context, "Skipped ${item.title}: app isn't installed", Toast.LENGTH_SHORT).show()
+                val next = if (failures > order.size) null else QueueRules.nextPlayable(order, cursor, repeat) { canPlay(items[it]) }
+                goTo(next, fromForeground)
             }
         }
     }
 
-    /** Hands consecutive local songs to the Media3 player as one playlist (gapless, crossfade). */
-    private fun startLocalRun() {
+    private fun canPlay(item: QueueItemK): Boolean =
+        item.source == "local" || SessionPick.PACKAGES[item.source]?.let(starter::isInstalled) == true
+
+    /** The local songs in a row from queue position `from`. */
+    private fun localSongs(from: Int): List<QueueItemK> {
         val run = mutableListOf<QueueItemK>()
-        var i = cursor
+        var i = from
         while (i < order.size && run.size < 500) {
             val it = items[order[i]]
             if (it.source != "local") break
             run += it
             i++
         }
+        return run
+    }
+
+    /** Hands consecutive local songs to the Media3 player as one playlist (gapless, crossfade). */
+    private fun startLocalRun() {
+        val run = localSongs(cursor)
+        localRun = true
         localRunStart = cursor
-        localRunLen = run.size
+        localRunEnd = cursor + run.size - 1
         KantaCore.local.play(run, 0, repeatOne = repeat == Repeat.ONE)
+    }
+
+    /**
+     * Shuffle or "Play next": give the player the new songs after the one playing. `orderChanged`: the
+     * songs before it are no longer the ones the queue has there either.
+     */
+    private fun syncLocalRun(orderChanged: Boolean = false) {
+        if (!active || !localRun) return
+        val rest = localSongs(cursor + 1)
+        // null: the player is still getting ready, so nothing is heard yet and it can simply start again.
+        val playing = KantaCore.local.replaceUpcoming(rest, forgetPlayed = orderChanged) ?: return startLocalRun()
+        localRunStart = cursor - playing
+        localRunEnd = cursor + rest.size
     }
 
     /** LocalPlayback: the player moved to song `index` of the current run. */
     fun onLocalItem(index: Int) {
-        if (!active || localRunStart < 0) return
+        if (!active || !localRun) return
         val pos = localRunStart + index
         if (pos != cursor && pos in order.indices) {
             cursor = pos
@@ -203,14 +256,16 @@ class QueueEngine(private val context: Context) {
 
     /** LocalPlayback: the run of local songs finished. */
     fun onLocalRunEnded() {
-        if (!active || localRunStart < 0) return
-        cursor = (localRunStart + localRunLen - 1).coerceIn(0, order.size - 1)
-        localRunStart = -1
+        if (!active || !localRun) return
+        cursor = localRunEnd.coerceIn(0, order.size - 1)
+        localRun = false
         advanceAfterEnd(fromForeground = KantaCore.appVisible)
     }
 
-    private fun advanceAfterEnd(fromForeground: Boolean) {
-        val n = QueueRules.nextIndex(order, cursor, repeat)
+    private fun advanceAfterEnd(fromForeground: Boolean) = goTo(QueueRules.nextIndex(order, cursor, repeat), fromForeground)
+
+    /** Plays queue position `n`; null means the queue is finished. */
+    private fun goTo(n: Int?, fromForeground: Boolean) {
         if (n == null) {
             active = false
             emitState()
@@ -239,31 +294,35 @@ class QueueEngine(private val context: Context) {
             // The user started something else in another app: Kanta's queue steps aside.
             if (cur.playing && cur.pkg != context.packageName && now() - startedAt > 8000) {
                 active = false
+                starter.cancel()
                 emitState()
             }
             return
         }
-        if (awaitingTap != null && QueueRules.isSameSong(item, cur.title, cur.artist)) {
+        val f = follow ?: return
+        f.see(cur, allowAlias = awaitingTap == null)
+        if (awaitingTap != null) {
+            if (!f.matches(cur)) return
             awaitingTap = null
             notifier.cancel()
             startedAt = now()
         }
-        if (awaitingTap != null) return
         // Give the app a moment to load the song before judging what it shows.
-        if (now() - startedAt < 4000) return
+        if (now() - startedAt < 4000 || !f.confirmed || !f.single) return
 
         // Already on our next song (queued ahead in Spotify, or the app's autoplay happened to match).
         val n = QueueRules.nextIndex(order, cursor, repeat)
-        if (n != null && n != cursor && QueueRules.isSameSong(items[order[n]], cur.title, cur.artist)) {
+        if (n != null && n != cursor && f.movedTo(items[order[n]], cur)) {
             cursor = n
             startedAt = now()
+            follow = Follow(items[order[n]], null).also { it.see(cur) }
             persist()
             emitState()
             if (item.source == "spotify" && SpotifyRemote.isConnected) queueAheadInSpotify()
             return
         }
 
-        when (QueueRules.classify(prev, cur, item, endWindowMs)) {
+        when (QueueRules.classify(prev, cur, item, endWindowMs, f::matches)) {
             Transition.SongEnded ->
                 if (KantaCore.autoAdvance) advanceAfterEnd(KantaCore.appVisible) else {
                     active = false
@@ -277,9 +336,13 @@ class QueueEngine(private val context: Context) {
 
     // ---- State ----
 
-    private fun persist() = KantaCore.db.saveQueue(items, order, cursor, shuffle, repeat)
+    private fun persist() = KantaCore.db.saveQueue(
+        KantaDb.SavedQueue(items.toList(), order.copyOf(), cursor, shuffle, repeat),
+    )
 
-    fun state(): Map<String, Any?> = mapOf(
+    fun state(): Map<String, Any?> = published
+
+    private fun buildState(): Map<String, Any?> = mapOf(
         "index" to if (active || cursor >= 0) cursor else -1,
         "shuffle" to shuffle,
         "repeat" to repeat.js,
@@ -287,7 +350,10 @@ class QueueEngine(private val context: Context) {
         "items" to order.map { items[it].toMap() },
     )
 
-    private fun emitState() = KantaCore.emit("queueState", state())
+    private fun emitState() {
+        published = buildState()
+        KantaCore.emit("queueState", published)
+    }
 
     companion object {
         fun spotifyUri(link: String): String =

@@ -57,3 +57,17 @@ test('liked filter and ordering', async () => {
   expect((await listTracks(db, { orderBy: 'title' })).map((t) => t.title)).toEqual(['apple', 'Zebra']);
   expect((await listTracks(db)).map((t) => t.title)).toEqual(['apple', 'Zebra']); // newest first
 });
+
+test('saving again keeps what the new details leave out', async () => {
+  const db = await fresh();
+  await upsertTrack(db, song('x', { album: 'Parachutes', artworkUrl: 'https://img/x', durationMs: 266_000 }));
+  const t = await upsertTrack(db, song('x', { album: null, artworkUrl: null, durationMs: 0, title: 'Yellow' }));
+  expect(t).toMatchObject({ title: 'Yellow', album: 'Parachutes', artworkUrl: 'https://img/x', durationMs: 266_000 });
+});
+
+test('saving the same new song twice at once makes one row', async () => {
+  const db = await fresh();
+  const [a, b] = await Promise.all([upsertTrack(db, song('x')), upsertTrack(db, song('x'))]);
+  expect(b.id).toBe(a.id);
+  expect(await listTracks(db)).toHaveLength(1);
+});

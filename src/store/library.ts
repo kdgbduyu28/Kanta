@@ -12,6 +12,7 @@ import type { CustomPreset } from '../lib/eqPresets';
 import { getLyrics, type Lyrics } from '../lib/lrclib';
 import { refreshMissingDetails, saveFromText, saveNowPlaying, syncLocalLibrary } from '../lib/save';
 import { searchLibrary, type SearchFilter, type SearchResult } from '../lib/search';
+import { reportError } from '../lib/report';
 import { samplePlaylists, samplePlaylistTracks, samplePlays, sampleTracks } from '../sample/sampleData';
 
 export type Prefs = {
@@ -52,6 +53,8 @@ type MostPlayed = H.Play & { count: number };
 
 type LibraryState = {
   ready: boolean;
+  /** Opening the library failed; the root layout offers Retry instead of an endless blank screen. */
+  failed: boolean;
   prefs: Prefs;
   tracks: T.Track[];
   playlists: P.PlaylistSummary[];
@@ -75,14 +78,15 @@ type LibraryState = {
   renamePlaylist: (id: string, name: string, description?: string | null) => Promise<void>;
   deletePlaylist: (id: string) => Promise<void>;
   addToPlaylist: (playlistId: string, trackId: string) => Promise<void>;
-  removeFromPlaylist: (playlistId: string, position: number) => Promise<void>;
+  removeFromPlaylist: (playlistId: string, position: number, trackId: string) => Promise<void>;
   movePlaylistTrack: (playlistId: string, from: number, to: number) => Promise<void>;
   getPlaylist: (id: string) => Promise<{ playlist: P.Playlist; tracks: T.Track[] } | null>;
 
   search: (q: string, filter: SearchFilter) => Promise<SearchResult[]>;
   lyrics: (q: { title: string; artist: string; durationMs: number }) => Promise<Lyrics | null>;
   clearHistory: () => Promise<void>;
-  syncLocal: () => Promise<void>;
+  /** `rescan`: the user asked, so songs that can't be found are removed even with an SD card out. */
+  syncLocal: (o?: { rescan?: boolean }) => Promise<void>;
 };
 
 let db: Db | null = null;
@@ -116,6 +120,7 @@ export const useLibrary = create<LibraryState>((set, get) => {
 
   return {
     ready: false,
+    failed: false,
     prefs: DEFAULT_PREFS,
     tracks: [],
     playlists: [],
@@ -139,21 +144,33 @@ export const useLibrary = create<LibraryState>((set, get) => {
         });
         return;
       }
-      const { openExpoDb } = await import('../db/expoDb');
-      db = await openExpoDb();
+      set({ failed: false });
       const prefs: Prefs = { ...DEFAULT_PREFS };
-      for (const k of Object.keys(DEFAULT_PREFS) as (keyof Prefs)[]) {
-        (prefs as Record<string, unknown>)[k] = await getSetting(db, k, DEFAULT_PREFS[k]);
+      try {
+        const { openExpoDb } = await import('../db/expoDb');
+        db = await openExpoDb();
+        for (const k of Object.keys(DEFAULT_PREFS) as (keyof Prefs)[]) {
+          (prefs as Record<string, unknown>)[k] = await getSetting(db, k, DEFAULT_PREFS[k]);
+        }
+        prefs.audio = { ...DEFAULT_AUDIO, ...prefs.audio };
+        setLang(prefs.lang);
+        applyNative(prefs);
+        set({ prefs });
+        await get().reload();
+      } catch (e) {
+        reportError(e);
+        console.warn('Opening the library failed', e);
+        set({ failed: true });
+        return;
       }
-      prefs.audio = { ...DEFAULT_AUDIO, ...prefs.audio };
-      setLang(prefs.lang);
-      applyNative(prefs);
-      set({ prefs });
-      await get().reload();
       set({ ready: true });
-      // Background work: fill details of songs saved offline, and sync local files.
-      void refreshMissingDetails(db).then((n) => (n ? get().reload() : undefined));
-      void get().syncLocal();
+      // Background work: fill details of songs saved offline, and sync local files. Both are tried
+      // again on the next start, so a failure here is only worth a log line.
+      const later = (e: unknown) => console.warn('Background update failed', e);
+      refreshMissingDetails(db)
+        .then((n) => (n ? get().reload() : undefined))
+        .catch(later);
+      get().syncLocal().catch(later);
       // Reconnect the optional Spotify kit used last time.
       if (prefs.spotifyClientId && !Media.spotifyIsConnected()) void Media.spotifyConnect(prefs.spotifyClientId);
     },
@@ -213,7 +230,7 @@ export const useLibrary = create<LibraryState>((set, get) => {
     renamePlaylist: (id, name, description) => change((d) => P.renamePlaylist(d, id, name, description)),
     deletePlaylist: (id) => change((d) => P.deletePlaylist(d, id)),
     addToPlaylist: (pid, tid) => change((d) => P.addToPlaylist(d, pid, tid)),
-    removeFromPlaylist: (pid, pos) => change((d) => P.removeFromPlaylist(d, pid, pos)),
+    removeFromPlaylist: (pid, pos, tid) => change((d) => P.removeFromPlaylist(d, pid, pos, tid)),
     movePlaylistTrack: (pid, from, to) => change((d) => P.movePlaylistTrack(d, pid, from, to)),
 
     getPlaylist: async (id) => {
@@ -242,11 +259,15 @@ export const useLibrary = create<LibraryState>((set, get) => {
 
     clearHistory: () => change((d) => H.clearHistory(d)),
 
-    syncLocal: async () => {
+    syncLocal: async ({ rescan } = {}) => {
       if (!db || !Media.hasAudioPermission()) return;
+      // Asked first and again after: a card taken out in between must not look like deleted songs.
+      const before = await Media.getStorageVolumes();
       const files = await Media.scanLocalLibrary();
-      const r = await syncLocalLibrary(db, files);
-      if (r.added || r.removed) await get().reload();
+      const after = await Media.getStorageVolumes();
+      const volumes = before.filter((v) => after.includes(v));
+      const r = await syncLocalLibrary(db, files, { volumes, rescan });
+      if (r.added || r.updated || r.removed) await get().reload();
     },
   };
 });

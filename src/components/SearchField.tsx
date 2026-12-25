@@ -1,7 +1,8 @@
 import { Search, X } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { t } from '../i18n';
-import { colors, fonts, icon, radius } from '../theme';
+import { colors, fonts, icon, radius, TOUCH } from '../theme';
+import { IconButton } from './IconButton';
 
 type Props = {
   value?: string;
@@ -16,7 +17,7 @@ type Props = {
 export function SearchField({ value, placeholder, onChangeText, onPress, onSubmit, autoFocus }: Props) {
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={styles.box} accessibilityRole="search">
+      <Pressable onPress={onPress} style={styles.box} accessibilityRole="button">
         <Search size={18} color={colors.textMuted} strokeWidth={icon.stroke} />
         <Text style={[styles.input, { color: colors.textMuted }]} numberOfLines={1}>
           {placeholder}
@@ -32,6 +33,7 @@ export function SearchField({ value, placeholder, onChangeText, onPress, onSubmi
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
         placeholder={placeholder}
+        aria-label={placeholder}
         placeholderTextColor={colors.textMuted}
         style={styles.input}
         autoFocus={autoFocus}
@@ -39,9 +41,9 @@ export function SearchField({ value, placeholder, onChangeText, onPress, onSubmi
         returnKeyType="search"
       />
       {value ? (
-        <Pressable accessibilityRole="button" onPress={() => onChangeText?.('')} hitSlop={10} accessibilityLabel={t('Clear')}>
+        <IconButton onPress={() => onChangeText?.('')} label={t('Clear')} style={{ marginRight: -14 }}>
           <X size={18} color={colors.textMuted} strokeWidth={icon.stroke} />
-        </Pressable>
+        </IconButton>
       ) : null}
     </View>
   );
@@ -49,7 +51,7 @@ export function SearchField({ value, placeholder, onChangeText, onPress, onSubmi
 
 const styles = StyleSheet.create({
   box: {
-    height: 44,
+    minHeight: TOUCH,
     borderRadius: radius.sm,
     backgroundColor: colors.surface,
     flexDirection: 'row',
@@ -57,5 +59,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 10,
   },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.text, paddingVertical: 0 },
+  input: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.text, paddingVertical: 8 },
 });
