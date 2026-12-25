@@ -1,5 +1,6 @@
 import type { LocalTrack, NowPlaying } from '../../modules/kanta-media/src/types';
 import type { Db } from '../db/db';
+import { getSetting, setSetting } from '../db/settings';
 import {
   deleteTrack,
   findSameSongs,
@@ -134,11 +135,20 @@ export const needsLink = (t: Track) => t.link === '';
 /** Files handled in one transaction: the Kotlin service waits for the file while one is open. */
 const SYNC_CHUNK = 100;
 
+/** Storage seen in earlier scans (the phone, an SD card). */
+const VOLUMES_KEY = 'mediaVolumes';
+
 /**
  * Brings "On this phone" in line with the device: adds new files, updates changed ones,
- * and removes songs whose files are gone (and their playlist entries).
+ * and removes songs whose files are gone (and their playlist entries). While an SD card seen before
+ * is out, nothing is removed, because its songs would lose their hearts and playlist places. If the
+ * card is gone for good, `rescan` (the button in Sources) clears its songs.
  */
-export async function syncLocalLibrary(db: Db, files: LocalTrack[]): Promise<{ added: number; updated: number; removed: number }> {
+export async function syncLocalLibrary(
+  db: Db,
+  files: LocalTrack[],
+  { volumes = [], rescan = false }: { volumes?: string[]; rescan?: boolean } = {},
+): Promise<{ added: number; updated: number; removed: number }> {
   const before = new Map((await listTracks(db, { source: 'local' })).map((x) => [x.sourceId, x]));
   const out = { added: 0, updated: 0, removed: 0 };
   // Android lists nothing while its media index is being rebuilt or storage is not ready. Hearts and
@@ -153,7 +163,9 @@ export async function syncLocalLibrary(db: Db, files: LocalTrack[]): Promise<{ a
     return true;
   });
   const seen = new Set(files.map((f) => f.mediaStoreId));
-  const gone = [...before.values()].filter((b) => !seen.has(b.sourceId));
+  const known = await getSetting<string[]>(db, VOLUMES_KEY, []);
+  const cardOut = !rescan && known.some((v) => !volumes.includes(v));
+  const gone = cardOut ? [] : [...before.values()].filter((b) => !seen.has(b.sourceId));
 
   for (let i = 0; i < changed.length; i += SYNC_CHUNK) {
     await db.tx(async (tx) => {
@@ -178,6 +190,8 @@ export async function syncLocalLibrary(db: Db, files: LocalTrack[]): Promise<{ a
     await deleteTrack(db, b.id);
     out.removed++;
   }
+  // Last, so a scan that failed halfway doesn't forget the card.
+  if (volumes.length) await setSetting(db, VOLUMES_KEY, cardOut ? [...new Set([...known, ...volumes])] : volumes);
   return out;
 }
 

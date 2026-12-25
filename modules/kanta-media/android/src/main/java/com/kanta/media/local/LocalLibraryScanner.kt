@@ -3,11 +3,19 @@ package com.kanta.media.local
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 
 /** Reads the phone's music files from MediaStore ("On this phone"). */
 object LocalLibraryScanner {
     private val ALBUM_ART = Uri.parse("content://media/external/audio/albumart")
+
+    /**
+     * The storage Android can read right now: the phone itself and any SD card. Android hides the songs
+     * of a card that is out, so they look deleted. Empty when Android can't tell (before Android 10).
+     */
+    fun volumes(context: Context): List<String> =
+        if (Build.VERSION.SDK_INT >= 29) MediaStore.getExternalVolumeNames(context).sorted() else emptyList()
 
     fun scan(context: Context): List<Map<String, Any?>> {
         val out = mutableListOf<Map<String, Any?>>()

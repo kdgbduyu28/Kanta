@@ -84,6 +84,25 @@ test('an empty scan never empties the library', async () => {
   expect(await listTracks(db)).toHaveLength(1);
 });
 
+test('songs on an SD card that is out are kept until the user rescans', async () => {
+  const db = await openMigratedTestDb();
+  const phone = ['external_primary'];
+  const both = [...phone, '1a2b-3c4d'];
+  await syncLocalLibrary(db, [file('1'), file('2')], { volumes: both });
+  // Card out, also on the scan after that one.
+  expect(await syncLocalLibrary(db, [file('1')], { volumes: phone })).toEqual({ added: 0, updated: 0, removed: 0 });
+  expect(await syncLocalLibrary(db, [file('1')], { volumes: phone })).toEqual({ added: 0, updated: 0, removed: 0 });
+  // Android can't say which storage is there: also no reason to delete.
+  expect(await syncLocalLibrary(db, [file('1')])).toEqual({ added: 0, updated: 0, removed: 0 });
+  // Card back, without the song: now it really is gone.
+  expect(await syncLocalLibrary(db, [file('1')], { volumes: both })).toEqual({ added: 0, updated: 0, removed: 1 });
+
+  await syncLocalLibrary(db, [file('1'), file('3')], { volumes: both });
+  expect(await syncLocalLibrary(db, [file('1')], { volumes: phone, rescan: true })).toEqual({ added: 0, updated: 0, removed: 1 });
+  // The card is forgotten, so files deleted later are noticed again.
+  expect(await syncLocalLibrary(db, [file('4')], { volumes: phone })).toEqual({ added: 1, updated: 0, removed: 1 });
+});
+
 test('a retagged file is updated and keeps its heart', async () => {
   const db = await openMigratedTestDb();
   await syncLocalLibrary(db, [file('1'), file('2')]);

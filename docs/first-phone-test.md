@@ -55,7 +55,8 @@ signed in, plus at least five music files, two of them from one album.
 20. Turn on the equalizer and push 60 Hz up. **You hear it**, also after a crossfade.
 21. Get a phone call, or play a video in another app. **The music pauses.**
 22. Delete a file with a file manager while it is in the queue. **It is skipped** with a message. After
-    Sources → Rescan **it is gone** from the library.
+    Sources → Rescan **it is gone** from the library. If the phone has an SD card with music: heart a song
+    on it, take the card out, open Kanta, put it back and open Kanta again. **The heart is still there.**
 
 ## Lyrics, history and the rest
 

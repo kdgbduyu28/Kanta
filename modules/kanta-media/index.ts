@@ -42,6 +42,7 @@ type Native = {
   spotifyDisconnect(): void;
   spotifyIsConnected(): boolean;
   scanLocalLibrary(): Promise<LocalTrack[]>;
+  getStorageVolumes(): Promise<string[]>;
   setAudioSettings(s: AudioSettings): void;
   addListener(event: KantaEvent, cb: (payload: any) => void): EventSubscription;
 };
@@ -84,6 +85,8 @@ export const spotifyDisconnect = () => native?.spotifyDisconnect();
 export const spotifyIsConnected = () => native?.spotifyIsConnected() ?? false;
 
 export const scanLocalLibrary = (): Promise<LocalTrack[]> => native?.scanLocalLibrary() ?? Promise.resolve([]);
+/** The phone's storage and any SD card that is in; empty when Android can't tell. */
+export const getStorageVolumes = (): Promise<string[]> => native?.getStorageVolumes() ?? Promise.resolve([]);
 export const setAudioSettings = (s: AudioSettings) => native?.setAudioSettings(s);
 
 export function addListener(event: 'nowPlaying', cb: (np: NowPlaying | null) => void): { remove(): void };

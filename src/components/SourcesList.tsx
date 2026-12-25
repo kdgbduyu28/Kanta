@@ -43,7 +43,7 @@ export function SourcesList({ compact }: { compact?: boolean }) {
   };
 
   const rescan = () =>
-    syncLocal().then(
+    syncLocal({ rescan: true }).then(
       () => toast(t('Music files updated')),
       () => toast(t("Couldn't read the music files. Try again.")),
     );

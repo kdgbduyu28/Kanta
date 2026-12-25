@@ -85,7 +85,8 @@ type LibraryState = {
   search: (q: string, filter: SearchFilter) => Promise<SearchResult[]>;
   lyrics: (q: { title: string; artist: string; durationMs: number }) => Promise<Lyrics | null>;
   clearHistory: () => Promise<void>;
-  syncLocal: () => Promise<void>;
+  /** `rescan`: the user asked, so songs that can't be found are removed even with an SD card out. */
+  syncLocal: (o?: { rescan?: boolean }) => Promise<void>;
 };
 
 let db: Db | null = null;
@@ -258,10 +259,14 @@ export const useLibrary = create<LibraryState>((set, get) => {
 
     clearHistory: () => change((d) => H.clearHistory(d)),
 
-    syncLocal: async () => {
+    syncLocal: async ({ rescan } = {}) => {
       if (!db || !Media.hasAudioPermission()) return;
+      // Asked first and again after: a card taken out in between must not look like deleted songs.
+      const before = await Media.getStorageVolumes();
       const files = await Media.scanLocalLibrary();
-      const r = await syncLocalLibrary(db, files);
+      const after = await Media.getStorageVolumes();
+      const volumes = before.filter((v) => after.includes(v));
+      const r = await syncLocalLibrary(db, files, { volumes, rescan });
       if (r.added || r.updated || r.removed) await get().reload();
     },
   };
