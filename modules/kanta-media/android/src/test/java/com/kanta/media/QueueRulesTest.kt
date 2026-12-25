@@ -41,6 +41,17 @@ class QueueRulesTest {
         assertEquals(0, QueueRules.prevIndex(order, 0, Repeat.OFF))
     }
 
+    @Test fun skippingSongsWhoseAppIsMissing() {
+        val order = intArrayOf(2, 0, 1)
+        assertEquals(2, QueueRules.nextPlayable(order, 0, Repeat.OFF) { it == 1 })
+        assertEquals(0, QueueRules.nextPlayable(order, 2, Repeat.ALL) { it == 2 })
+        // Nothing can play: stop instead of going round for ever.
+        assertNull(QueueRules.nextPlayable(order, 0, Repeat.ALL) { false })
+        assertNull(QueueRules.nextPlayable(order, 0, Repeat.OFF) { false })
+        assertNull(QueueRules.nextPlayable(order, 0, Repeat.ONE) { true })
+        assertNull(QueueRules.nextPlayable(IntArray(0), 0, Repeat.ALL) { true })
+    }
+
     @Test fun classifyTransitions() {
         // Song switched within 3 s of the end → ended.
         val prevNearEnd = snap("Yellow", 264_000, at = 1_000)

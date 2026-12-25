@@ -140,16 +140,37 @@ object QueueRules {
     }
 
     /**
+     * Where to go when the song at `cursor` can't be started: the next one whose app is there.
+     * null when there is none, or when the listener asked for only this song (repeat one).
+     */
+    fun nextPlayable(order: IntArray, cursor: Int, mode: Repeat, playable: (Int) -> Boolean): Int? {
+        if (mode == Repeat.ONE) return null
+        var at = cursor
+        repeat(order.size) {
+            at = nextIndex(order, at, mode) ?: return null
+            if (playable(order[at])) return at
+        }
+        return null
+    }
+
+    /**
      * What happened to the queued song between two snapshots of its app's session.
      * `endWindowMs`: how close to the end a song must be to count as finished (Phase 0 check 6).
+     * `same` tells whether a snapshot shows the queued song.
      */
-    fun classify(prev: SessionSnapshot?, cur: SessionSnapshot, expected: QueueItemK, endWindowMs: Long): Transition {
-        if (isSameSong(expected, cur.title, cur.artist)) {
+    fun classify(
+        prev: SessionSnapshot?,
+        cur: SessionSnapshot,
+        expected: QueueItemK,
+        endWindowMs: Long,
+        same: (SessionSnapshot) -> Boolean = { isSameSong(expected, it.title, it.artist) },
+    ): Transition {
+        if (same(cur)) {
             if (cur.state == PS.STOPPED) return Transition.Stopped
             val nearEnd = cur.durationMs > 0 && cur.positionMs >= cur.durationMs - 1500
             return if (cur.state == PS.PAUSED && nearEnd) Transition.SongEnded else Transition.SameSong
         }
-        if (prev == null || !isSameSong(expected, prev.title, prev.artist)) return Transition.UserSkippedInApp
+        if (prev == null || !same(prev)) return Transition.UserSkippedInApp
         val duration = if (prev.durationMs > 0) prev.durationMs else expected.durationMs
         val lastPos = prev.positionAt(cur.updatedAt)
         return if (duration > 0 && lastPos >= duration - endWindowMs) Transition.SongEnded else Transition.UserSkippedInApp

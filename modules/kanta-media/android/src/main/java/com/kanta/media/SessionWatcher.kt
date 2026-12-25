@@ -27,6 +27,9 @@ class SessionWatcher(private val context: Context) {
     private var lastEmit = 0L
     private var pendingEmit = false
 
+    /** What JS reads, from its own thread. Everything else here belongs to the main thread. */
+    @Volatile private var published: Map<String, Any?>? = null
+
     var controllers: List<MediaController> = emptyList()
         private set
 
@@ -50,6 +53,8 @@ class SessionWatcher(private val context: Context) {
         callbacks.forEach { (c, cb) -> c.unregisterCallback(cb) }
         callbacks.clear()
         controllers = emptyList()
+        // Without access nothing updates these any more: Now Playing would show a frozen song.
+        last.clear()
         component = null
         emitNow()
     }
@@ -61,12 +66,14 @@ class SessionWatcher(private val context: Context) {
         callbacks.clear()
         // Kanta's own local player reports itself directly (see onLocal), so skip its session here.
         controllers = list.filter { SessionPick.sourceFor(it.packageName) != null }
+        val live = controllers.map { it.packageName }.toSet()
+        last.keys.filter { it !in live }.forEach(::gone)
         for (c in controllers) {
             val cb = object : MediaController.Callback() {
                 override fun onPlaybackStateChanged(state: PlaybackState?) = changed(c)
                 override fun onMetadataChanged(metadata: MediaMetadata?) = changed(c)
                 override fun onSessionDestroyed() {
-                    last.remove(c.packageName)
+                    gone(c.packageName)
                     scheduleEmit()
                 }
             }
@@ -75,6 +82,12 @@ class SessionWatcher(private val context: Context) {
             changed(c)
         }
         scheduleEmit()
+    }
+
+    /** The app was closed or ended its session. */
+    private fun gone(pkg: String) {
+        last.remove(pkg)
+        KantaCore.history.onGone(pkg)
     }
 
     fun controllerFor(pkg: String): MediaController? = controllers.firstOrNull { it.packageName == pkg }
@@ -124,6 +137,8 @@ class SessionWatcher(private val context: Context) {
             artUris["$ownPkg|${s.title}|${s.artist}"] = artworkUri
             KantaCore.engine.onSnapshot(prev, s)
             KantaCore.history.onSnapshot(s)
+        } else {
+            KantaCore.history.onGone(ownPkg)
         }
         scheduleEmit()
     }
@@ -133,7 +148,9 @@ class SessionWatcher(private val context: Context) {
     fun picked(): SessionSnapshot? = SessionPick.pickActiveSession(snapshots(), ownPkg)
 
     /** The NowPlaying object sent to JS, or null. */
-    fun nowPlaying(): Map<String, Any?>? {
+    fun nowPlaying(): Map<String, Any?>? = published
+
+    private fun buildNowPlaying(): Map<String, Any?>? {
         val s = picked() ?: return null
         val source = SessionPick.sourceFor(s.pkg, ownPkg) ?: return null
         val state = when (s.state) {
@@ -169,7 +186,8 @@ class SessionWatcher(private val context: Context) {
 
     private fun emitNow() {
         lastEmit = SystemClock.uptimeMillis()
-        KantaCore.emit("nowPlaying", nowPlaying())
+        published = buildNowPlaying()
+        KantaCore.emit("nowPlaying", published)
     }
 
     // Controls go to the session Now Playing shows.

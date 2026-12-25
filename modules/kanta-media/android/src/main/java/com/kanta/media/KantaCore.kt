@@ -22,7 +22,9 @@ object KantaCore {
     val prefs: SharedPreferences by lazy { app.getSharedPreferences("kanta", Context.MODE_PRIVATE) }
     val db: KantaDb by lazy { KantaDb(app) }
     val watcher: SessionWatcher by lazy { SessionWatcher(app) }
-    val history: HistoryLogger by lazy { HistoryLogger() }
+    val history: HistoryLogger by lazy {
+        HistoryLogger(app.packageName) { if (historyEnabled) db.logPlay(it) { emit("historyChanged", null) } }
+    }
     val engine: QueueEngine by lazy { QueueEngine(app) }
     val local: LocalPlayback by lazy { LocalPlayback(app) }
 
@@ -30,8 +32,10 @@ object KantaCore {
     @Volatile var appVisible = false
 
     private val listeners = CopyOnWriteArrayList<(String, Any?) -> Unit>()
-    private var initialized = false
+    @Volatile private var initialized = false
 
+    /** Called from the JS module and from both services, on different threads. */
+    @Synchronized
     fun init(context: Context) {
         if (initialized) return
         app = context.applicationContext

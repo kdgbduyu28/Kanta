@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
@@ -19,6 +20,7 @@ import com.kanta.media.KantaCore
 import com.kanta.media.PS
 import com.kanta.media.QueueItemK
 import com.kanta.media.SessionSnapshot
+import com.kanta.media.TAG
 
 /**
  * Kanta-side handle on LocalPlayerService: sends commands through a Media3 MediaController and
@@ -29,7 +31,6 @@ class LocalPlayback(private val context: Context) {
     private var controller: MediaController? = null
     private var connecting = false
     private val pending = mutableListOf<(MediaController) -> Unit>()
-    private var runItems: List<QueueItemK> = emptyList()
     private var artCache = mutableMapOf<String, String?>()
 
     val isActive: Boolean get() = controller?.let { it.mediaItemCount > 0 && it.playWhenReady } == true
@@ -40,12 +41,13 @@ class LocalPlayback(private val context: Context) {
         if (connecting) return
         connecting = true
         val token = SessionToken(context, ComponentName(context, LocalPlayerService::class.java))
-        val future = MediaController.Builder(context, token).buildAsync()
+        val future = MediaController.Builder(context, token).setListener(connection).buildAsync()
         future.addListener({
             connecting = false
             val c = try {
                 future.get()
             } catch (e: Exception) {
+                Log.w(TAG, "local player unavailable", e)
                 pending.clear()
                 return@addListener
             }
@@ -56,8 +58,30 @@ class LocalPlayback(private val context: Context) {
         }, ContextCompat.getMainExecutor(context))
     }
 
+    /** Android stopped the player service. The next song has to connect again. */
+    private val connection = object : MediaController.Listener {
+        override fun onDisconnected(controller: MediaController) {
+            if (this@LocalPlayback.controller !== controller) return
+            this@LocalPlayback.controller = null
+            report()
+        }
+    }
+
+    /**
+     * Swaps the songs after the one playing, which goes on untouched. Returns the playing song's
+     * index in the run, or null when the player has nothing loaded yet.
+     */
+    fun replaceUpcoming(items: List<QueueItemK>): Int? {
+        val c = controller ?: return null
+        if (c.mediaItemCount == 0) return null
+        LocalPlayerService.instance?.cancelFade() // it may be fading into a song that is no longer next
+        val next = c.currentMediaItemIndex + 1
+        if (next < c.mediaItemCount) c.removeMediaItems(next, c.mediaItemCount)
+        if (items.isNotEmpty()) c.addMediaItems(items.map { toMediaItem(it) })
+        return runIndex(c)
+    }
+
     fun play(items: List<QueueItemK>, startAt: Int, repeatOne: Boolean) {
-        runItems = items
         val media = items.map { toMediaItem(it) }
         withController { c ->
             LocalPlayerService.instance?.resetRun()

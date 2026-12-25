@@ -21,13 +21,14 @@ object LocalLibraryScanner {
             MediaStore.Audio.Media.MIME_TYPE,
             MediaStore.Audio.Media.DISPLAY_NAME,
         )
-        context.contentResolver.query(
+        val found = context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             cols,
             "${MediaStore.Audio.Media.IS_MUSIC} != 0",
             null,
             "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE",
-        )?.use { c ->
+        ) ?: throw IllegalStateException("Android's media library didn't answer") // not the same as "no songs"
+        found.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0)
                 val fileName = c.getString(7) ?: ""
