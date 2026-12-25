@@ -34,6 +34,16 @@ test('apple music links', () => {
   expect(parseMusicLink('https://music.apple.com/ph/album/parachutes/1122782080')?.kind).toBe('album');
 });
 
+test('links inside shared text', () => {
+  const id = (text: string) => parseMusicLink(text)?.sourceId;
+  expect(id('“Yellow” (https://open.spotify.com/track/abc).')).toBe('abc');
+  expect(id('[https://open.spotify.com/track/abc]; nice')).toBe('abc');
+  expect(id('Kanta: https://youtu.be/dQw4w9WgXcQ…')).toBe('dQw4w9WgXcQ');
+  expect(id('https://example.com/x https://open.spotify.com/track/abc')).toBe('abc');
+  expect(parseMusicLink('https://geo.music.apple.com/ph/album/yellow/1?i=22')?.link).toBe('https://music.apple.com/ph/song/22');
+  expect(parseMusicLink('https://open.spotify.com/episode/abc')).toBeNull();
+});
+
 test('not music links', () => {
   expect(parseMusicLink('https://example.com/song')).toBeNull();
   expect(parseMusicLink('no link here')).toBeNull();

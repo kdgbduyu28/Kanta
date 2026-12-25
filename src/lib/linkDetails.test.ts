@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { fetchLinkDetails, placeholderDetails } from './linkDetails';
+import { decodeEntities, fetchLinkDetails, meta, placeholderDetails } from './linkDetails';
 import { parseMusicLink } from './links';
 
 const fx = (name: string) => readFileSync(join(__dirname, '__fixtures__', name), 'utf8');
@@ -51,4 +51,14 @@ test('offline or non-200 gives null', async () => {
 
 test('placeholder names the app', () => {
   expect(placeholderDetails(parseMusicLink('https://open.spotify.com/track/abc')!).title).toBe('Spotify song');
+});
+
+test('apostrophes and quotes inside a title survive', () => {
+  expect(meta(`<meta property="og:title" content="Don't Stop Me Now">`, 'og:title')).toBe("Don't Stop Me Now");
+  expect(meta(`<meta content='Say "Hello"' property='og:title'>`, 'og:title')).toBe('Say "Hello"');
+  expect(meta('<meta property="og:title" content="A"><meta property="og:image" content="B">', 'og:image')).toBe('B');
+});
+
+test('entities decode once, including hex and emoji', () => {
+  expect(decodeEntities('Rock &amp; Roll &#x2019;n&#39; &#128151; &amp;lt;3 &unknown;')).toBe('Rock & Roll ’n\' 💗 &lt;3 &unknown;');
 });

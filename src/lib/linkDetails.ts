@@ -52,21 +52,22 @@ async function get(fetchFn: FetchFn, url: string): Promise<string | null> {
 /** Reads <meta property|name="key" content="..."> in either attribute order. */
 export function meta(html: string, key: string): string | null {
   const k = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const a = new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']*)["']`, 'i').exec(html);
-  const b = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${k}["']`, 'i').exec(html);
-  const v = a?.[1] ?? b?.[1];
+  // The closing quote must be the one that opened: content="Don't Stop" has the other kind inside.
+  const a = new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*\\scontent=(["'])(.*?)\\1`, 'is').exec(html);
+  const b = new RegExp(`<meta[^>]*\\scontent=(["'])((?:(?!\\1).)*)\\1[^>]*\\s(?:property|name)=["']${k}["']`, 'is').exec(html);
+  const v = a?.[2] ?? b?.[2];
   return v != null ? decodeEntities(v) : null;
 }
 
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;|&#39;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+const ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
+
+/** One pass, so "&amp;lt;" stays the text "&lt;". */
+export function decodeEntities(s: string): string {
+  return s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (whole, hex?: string, dec?: string, name?: string) => {
+    if (name) return ENTITIES[name.toLowerCase()] ?? whole;
+    const code = hex ? parseInt(hex, 16) : Number(dec);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
 }
 
 /** "245" (seconds) or ISO "PT4M5S" → ms */
