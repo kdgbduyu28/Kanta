@@ -11,6 +11,7 @@ import { SearchField } from '../../components/SearchField';
 import { openTrackMenu } from '../../components/TrackMenu';
 import { TrackRow } from '../../components/TrackRow';
 import { t } from '../../i18n';
+import { heading } from '../../lib/a11y';
 import { parseMusicLink } from '../../lib/links';
 import { playTracks } from '../../lib/playback';
 import type { SearchFilter, SearchResult } from '../../lib/search';
@@ -44,7 +45,10 @@ export default function SearchScreen() {
   useEffect(() => {
     let live = true;
     const id = setTimeout(() => {
-      void search(q, filter).then((r) => live && setResults(r));
+      void search(q, filter).then(
+        (r) => live && setResults(r),
+        () => live && setResults([]),
+      );
     }, 120);
     return () => {
       live = false;
@@ -54,11 +58,16 @@ export default function SearchScreen() {
 
   const add = async () => {
     setSaving(true);
-    const tr = await saveText(q);
-    setSaving(false);
-    if (tr) {
+    try {
+      const tr = await saveText(q);
+      if (!tr) return;
       toast(t('Saved to Kanta: {title}', { title: tr.title }));
-      setQ('');
+      // Looking up a song takes a moment; keep anything typed meanwhile.
+      setQ((now) => (now === q ? '' : now));
+    } catch {
+      toast(t("Couldn't save this song. Try again."));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -66,7 +75,7 @@ export default function SearchScreen() {
     <Screen tab>
       <ScreenHeader title={t('Search')} subtitle={t('Find songs, artists, albums and playlists')} />
       <SearchField value={q} onChangeText={setQ} placeholder={t('What do you want to play?')} />
-      <View style={styles.chips}>
+      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('Show')}>
         {FILTERS.map((f) => (
           <Chip key={f.id} label={t(f.label)} active={filter === f.id} onPress={() => setFilter(f.id)} />
         ))}
@@ -85,7 +94,9 @@ export default function SearchScreen() {
       {!q.trim() ? (
         mostPlayed.length ? (
           <View>
-            <Text style={[type.title, styles.sectionTitle]}>{t('Your most played')}</Text>
+            <Text {...heading(2)} style={[type.title, styles.sectionTitle]}>
+              {t('Your most played')}
+            </Text>
             {mostPlayed.map((p) => {
               const track = tracks.find((x) => x.id === p.trackId);
               return (
@@ -153,7 +164,7 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', gap: 8, marginTop: 14, marginBottom: 8, flexWrap: 'wrap' },
+  chips: { flexDirection: 'row', columnGap: 8, marginTop: 6, flexWrap: 'wrap' },
   sectionTitle: { marginTop: 16, marginBottom: 8 },
   addLink: {
     flexDirection: 'row',

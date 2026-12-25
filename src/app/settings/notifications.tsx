@@ -5,6 +5,7 @@ import { Toggle } from '../../components/Toggle';
 import { t } from '../../i18n';
 import { requestNotificationPermission } from '../../lib/permissions';
 import { useLibrary } from '../../store/library';
+import { toast } from '../../store/toast';
 import { colors, radius, type } from '../../theme';
 
 export default function NotificationSettings() {
@@ -20,9 +21,11 @@ export default function NotificationSettings() {
           </Text>
         </View>
         <Toggle
+          label={t('Up next')}
           value={prefs.upNextNotifications}
           onChange={async (v) => {
-            if (v) await requestNotificationPermission();
+            // On without the permission would promise notifications that never come.
+            if (v && !(await requestNotificationPermission())) return toast(t('Android has to allow notifications for Kanta first'));
             await setPref('upNextNotifications', v);
           }}
         />

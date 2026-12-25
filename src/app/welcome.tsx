@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GradientButton } from '../components/GradientButton';
 import { SourceBadge } from '../components/SourceBadge';
 import { t } from '../i18n';
+import { heading } from '../lib/a11y';
 import { colors, fonts, type } from '../theme';
 
 /** PDF screen 1: logo, tagline, sources, Get Started. (No "Sign in": Kanta has no accounts.) */
@@ -24,13 +25,15 @@ export default function Welcome() {
         <Animated.View style={logo}>
           <Play size={96} color={colors.text} fill={colors.text} strokeWidth={0} />
         </Animated.View>
-        <Text style={styles.name}>Kanta</Text>
+        <Text {...heading(1)} style={styles.name}>
+          Kanta
+        </Text>
         <Text style={[type.body, { color: colors.textMuted }]}>{t('Your Music. All in One.')}</Text>
         <View style={styles.sources}>
-          <SourceBadge source="spotify" size="md" />
-          <SourceBadge source="ytmusic" size="md" />
-          <SourceBadge source="applemusic" size="md" />
-          <SourceBadge source="local" size="md" />
+          <SourceBadge source="spotify" size="md" named />
+          <SourceBadge source="ytmusic" size="md" named />
+          <SourceBadge source="applemusic" size="md" named />
+          <SourceBadge source="local" size="md" named />
         </View>
         <Text style={[type.caption, { fontSize: 13, marginTop: 20 }]}>{t('Discover. Play. Enjoy.')}</Text>
       </View>

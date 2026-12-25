@@ -5,6 +5,7 @@ import { ListRow } from '../../components/ListRow';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { t } from '../../i18n';
+import { heading } from '../../lib/a11y';
 import { CONTACTS, mailtoUrl } from '../../lib/contact';
 import { useLibrary } from '../../store/library';
 import { colors, fonts, type } from '../../theme';
@@ -27,7 +28,9 @@ export default function Settings() {
         <ListRow icon={Shield} title={t('Privacy')} subtitle={t('What Kanta reads and keeps')} onPress={() => router.push('/settings/privacy')} />
       </View>
 
-      <Text style={styles.group}>{t('CONTACT')}</Text>
+      <Text {...heading(2)} style={styles.group}>
+        {t('CONTACT')}
+      </Text>
       <Text style={[type.caption, { marginBottom: 10 }]}>{t('A bug, a missing feature or an idea? Email us.')}</Text>
       <View style={{ gap: 10 }}>
         {CONTACTS.map((c) => (

@@ -4,12 +4,13 @@ import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-nat
 import * as Media from '../../modules/kanta-media';
 import type { StreamingSource } from '../../modules/kanta-media';
 import { t } from '../i18n';
+import { heading } from '../lib/a11y';
 import { requestAudioPermission } from '../lib/permissions';
 import { playStoreUrl, sourceCardState, sourceName, STREAMING } from '../lib/sources';
 import { useLibrary } from '../store/library';
 import { usePlayer } from '../store/player';
 import { toast } from '../store/toast';
-import { colors, fonts, icon, radius, type } from '../theme';
+import { colors, fonts, icon, radius, TOUCH, type } from '../theme';
 import { SourceBadge } from './SourceBadge';
 
 const ABOUT: Record<StreamingSource, string> = {
@@ -28,12 +29,24 @@ export function SourcesList({ compact }: { compact?: boolean }) {
 
   const connectSpotify = async () => {
     setConnecting(true);
-    await setPref('spotifyClientId', clientId.trim());
-    const ok = await Media.spotifyConnect(clientId.trim());
-    setConnecting(false);
+    let ok = false;
+    try {
+      await setPref('spotifyClientId', clientId.trim());
+      ok = await Media.spotifyConnect(clientId.trim());
+    } catch {
+      // Reported by the toast below.
+    } finally {
+      setConnecting(false);
+    }
     refreshStatus();
     toast(ok ? t('Spotify kit connected') : t("Couldn't connect. Check the Client ID and that Spotify is signed in."));
   };
+
+  const rescan = () =>
+    syncLocal().then(
+      () => toast(t('Music files updated')),
+      () => toast(t("Couldn't read the music files. Try again.")),
+    );
 
   return (
     <View style={{ gap: 12 }}>
@@ -64,14 +77,16 @@ export function SourcesList({ compact }: { compact?: boolean }) {
             />
             {s === 'spotify' && !compact && state !== 'not-installed' ? (
               <View style={styles.kit}>
-                <Text style={type.bodyStrong}>{t('Spotify kit (optional)')}</Text>
+                <Text {...heading(3)} style={type.bodyStrong}>
+                  {t('Spotify kit (optional)')}
+                </Text>
                 <Text style={type.caption}>
                   {spotifyConnected
                     ? t('Connected. Spotify songs start and queue without switching apps.')
                     : t('Smoother Spotify control. Needs your own Spotify developer app: developer.spotify.com → Create app → redirect URI kanta://spotify-callback, package com.kanta.app.')}
                 </Text>
                 {spotifyConnected ? (
-                  <Pressable accessibilityRole="button" onPress={() => (Media.spotifyDisconnect(), refreshStatus())}>
+                  <Pressable accessibilityRole="button" style={styles.linkHit} onPress={() => (Media.spotifyDisconnect(), refreshStatus())}>
                     <Text style={styles.link}>{t('Disconnect')}</Text>
                   </Pressable>
                 ) : (
@@ -80,12 +95,13 @@ export function SourcesList({ compact }: { compact?: boolean }) {
                       value={clientId}
                       onChangeText={setClientId}
                       placeholder={t('Client ID')}
+                      aria-label={t('Client ID')}
                       placeholderTextColor={colors.textMuted}
                       autoCapitalize="none"
                       autoCorrect={false}
                       style={styles.input}
                     />
-                    <Pressable accessibilityRole="button" style={styles.connect} disabled={!clientId.trim() || connecting} onPress={connectSpotify}>
+                    <Pressable accessibilityRole="button" style={[styles.connect, !clientId.trim() && { opacity: 0.4 }]} disabled={!clientId.trim() || connecting} onPress={connectSpotify}>
                       <Text style={styles.connectText}>{connecting ? t('Connecting…') : t('Connect')}</Text>
                     </Pressable>
                   </View>
@@ -110,14 +126,12 @@ export function SourcesList({ compact }: { compact?: boolean }) {
         }
         action={
           audioPermission
-            ? { label: t('Rescan'), onPress: () => void syncLocal().then(() => toast(t('Music files updated'))) }
+            ? { label: t('Rescan'), onPress: () => void rescan() }
             : {
                 label: t('Allow'),
                 onPress: async () => {
-                  if (await requestAudioPermission()) {
-                    refreshStatus();
-                    await syncLocal();
-                  }
+                  // The root layout scans the files as soon as the permission is there.
+                  if (await requestAudioPermission()) refreshStatus();
                 },
               }
         }
@@ -151,15 +165,24 @@ function Card(p: {
     <View style={styles.card}>
       {p.icon}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={type.bodyStrong}>{p.title}</Text>
+        <Text {...heading(2)} style={type.bodyStrong}>
+          {p.title}
+        </Text>
         <Text style={type.caption}>{p.body}</Text>
       </View>
       {p.action ? (
-        <Pressable accessibilityRole="button" style={styles.connect} onPress={p.action.onPress}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${p.action.label}, ${p.title}`}
+          style={styles.connect}
+          onPress={p.action.onPress}
+        >
           <Text style={styles.connectText}>{p.action.label}</Text>
         </Pressable>
       ) : p.done ? (
-        <Check size={20} color={colors.primary} strokeWidth={2.2} />
+        <View accessible accessibilityRole="image" accessibilityLabel={t('Ready')}>
+          <Check size={20} color={colors.primary} strokeWidth={2.2} />
+        </View>
       ) : null}
     </View>
   );
@@ -169,9 +192,10 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.md, padding: 16 },
   kit: { backgroundColor: colors.surfaceSunken, borderRadius: radius.sm, padding: 14, marginTop: 6, gap: 6 },
   kitRow: { flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 4 },
-  input: { flex: 1, height: 40, borderRadius: 10, backgroundColor: colors.surface, color: colors.text, paddingHorizontal: 10, fontFamily: fonts.regular, fontSize: 13 },
-  connect: { backgroundColor: colors.primary, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
+  input: { flex: 1, minHeight: TOUCH, borderRadius: 10, backgroundColor: colors.surface, color: colors.text, paddingHorizontal: 10, fontFamily: fonts.regular, fontSize: 13 },
+  connect: { backgroundColor: colors.primaryFill, borderRadius: 24, minHeight: TOUCH, minWidth: TOUCH, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8 },
+  linkHit: { minHeight: TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
   connectText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.text },
-  link: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primary, marginTop: 4 },
+  link: { fontFamily: fonts.semibold, fontSize: 13, color: colors.primaryText },
   round: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

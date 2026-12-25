@@ -5,11 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import type { Track } from '../db/tracks';
 import { t } from '../i18n';
+import { heading } from '../lib/a11y';
 import { openInApp, playNext } from '../lib/playback';
-import { sourceName } from '../lib/sources';
+import { sourceLabel, sourceName } from '../lib/sources';
 import { useLibrary } from '../store/library';
 import { toast } from '../store/toast';
-import { colors, fonts, icon, radius, type } from '../theme';
+import { colors, fonts, icon, radius, TOUCH, type } from '../theme';
 import { Artwork } from './Artwork';
 import { GradientButton } from './GradientButton';
 
@@ -48,24 +49,24 @@ export function TrackMenuHost() {
   };
 
   return (
-    <Modal transparent animationType="slide" visible onRequestClose={close} statusBarTranslucent>
+    <Modal transparent animationType="slide" visible onRequestClose={close} statusBarTranslucent aria-label={track.title}>
       <Pressable accessibilityRole="button" style={styles.backdrop} onPress={close} accessibilityLabel={t('Close')} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.grab} />
         <View style={styles.head}>
           <Artwork uri={track.artworkUrl} size={48} radius={8} />
           <View style={{ flex: 1 }}>
-            <Text style={type.bodyStrong} numberOfLines={1}>
+            <Text {...heading(2)} style={type.bodyStrong} numberOfLines={2}>
               {track.title}
             </Text>
             <Text style={type.caption} numberOfLines={1}>
-              {[track.artist, track.source === 'local' ? t('On this phone') : sourceName(track.source)].filter(Boolean).join(' · ')}
+              {[track.artist, sourceLabel(track.source)].filter(Boolean).join(' · ')}
             </Text>
           </View>
         </View>
 
         {mode === 'menu' ? (
-          <View>
+          <ScrollView style={styles.list}>
             {item(ListEnd, t('Play next'), () => {
               void playNext(track);
               close();
@@ -98,14 +99,15 @@ export function TrackMenuHost() {
                   true,
                 )
               : null}
-          </View>
+          </ScrollView>
         ) : (
-          <ScrollView style={{ maxHeight: 380 }}>
+          <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             <View style={styles.newRow}>
               <TextInput
                 value={newName}
                 onChangeText={setNewName}
                 placeholder={t('New playlist name')}
+                aria-label={t('New playlist name')}
                 placeholderTextColor={colors.textMuted}
                 style={styles.input}
               />
@@ -123,7 +125,7 @@ export function TrackMenuHost() {
             {lib.playlists.map((p) => (
               <Pressable accessibilityRole="button" key={p.id} style={styles.item} onPress={() => void addTo(p.id, p.name)}>
                 <Artwork size={36} radius={6} mosaic={p.covers} />
-                <Text style={type.body}>{p.name}</Text>
+                <Text style={[type.body, { flexShrink: 1 }]}>{p.name}</Text>
                 <Text style={[type.caption, { marginLeft: 'auto' }]}>{t('{n} songs', { n: p.count })}</Text>
               </Pressable>
             ))}
@@ -142,14 +144,16 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg,
     paddingHorizontal: 16,
     paddingTop: 8,
+    maxHeight: '85%',
   },
+  list: { flexGrow: 0, flexShrink: 1 },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.surfaceRaised, marginBottom: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12, borderBottomColor: 'rgba(255,255,255,0.06)', borderBottomWidth: 1 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  item: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
   newRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
   input: {
     flex: 1,
-    height: 48,
+    minHeight: TOUCH,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceSunken,
     color: colors.text,

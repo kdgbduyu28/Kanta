@@ -1,7 +1,8 @@
-import { ChevronRight } from 'lucide-react-native';
+import { Check, ChevronRight } from 'lucide-react-native';
 import type { ComponentType, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, icon as iconTok, radius, type } from '../theme';
+import { choice } from '../lib/a11y';
+import { colors, icon as iconTok, radius, TOUCH, type } from '../theme';
 
 type IconType = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -11,47 +12,59 @@ type Props = {
   /** Purple caption under the subtitle, like "FLAC • Lossless" in the PDF. */
   note?: string;
   icon?: IconType;
-  right?: ReactNode;
+  /** A control of its own (a Toggle) at the end. It sits beside the pressable part, not inside it. */
+  control?: ReactNode;
   onPress?: () => void;
+  /** Set for a row that is one option of several; the chosen one gets a check mark. */
+  selected?: boolean;
   /** Rows inside a grouped card drop their own background. */
   grouped?: boolean;
   chevron?: boolean;
 };
 
 /** Settings/library row on a dark card with a chevron (PDF Settings, Profile). */
-export function ListRow({ title, subtitle, note, icon: Icon, right, onPress, grouped, chevron = !!onPress }: Props) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => [styles.row, !grouped && styles.card, pressed && { opacity: 0.8 }]}
-      accessibilityRole={onPress ? 'button' : undefined}
-    >
+export function ListRow({ title, subtitle, note, icon: Icon, control, onPress, selected, grouped, chevron = !!onPress && !control && selected == null }: Props) {
+  const content = (
+    <>
       {Icon ? (
         <View style={styles.iconWrap}>
           <Icon size={iconTok.size} color={colors.primary} strokeWidth={iconTok.stroke} />
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text style={type.bodyStrong} numberOfLines={1}>
+        <Text style={type.bodyStrong} numberOfLines={2}>
           {title}
         </Text>
-        {subtitle ? (
-          <Text style={type.caption} numberOfLines={2}>
-            {subtitle}
-          </Text>
-        ) : null}
-        {note ? <Text style={[type.caption, { color: colors.primary, marginTop: 2 }]}>{note}</Text> : null}
+        {subtitle ? <Text style={type.caption}>{subtitle}</Text> : null}
+        {note ? <Text style={[type.caption, { color: colors.primaryText, marginTop: 2 }]}>{note}</Text> : null}
       </View>
-      {right}
+      {selected ? <Check size={20} color={colors.primary} /> : null}
       {chevron ? <ChevronRight size={18} color={colors.textMuted} strokeWidth={iconTok.stroke} /> : null}
-    </Pressable>
+    </>
+  );
+  return (
+    <View style={[styles.outer, !grouped && styles.card]}>
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
+          {...(selected == null ? { accessibilityRole: 'button' as const } : choice('radio', selected))}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View style={styles.row}>{content}</View>
+      )}
+      {control ? <View style={styles.control}>{control}</View> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  outer: { flexDirection: 'row', alignItems: 'center' },
+  row: { flex: 1, minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   card: { backgroundColor: colors.surface, borderRadius: radius.sm },
+  control: { paddingRight: 16 },
   iconWrap: {
     width: 36,
     height: 36,

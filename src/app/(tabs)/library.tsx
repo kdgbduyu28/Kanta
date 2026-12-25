@@ -1,13 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronRight, Heart, Plus, Search, X } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { Source } from '../../../modules/kanta-media';
 import { Artwork } from '../../components/Artwork';
 import { Chip } from '../../components/Chip';
+import { Dialog } from '../../components/Dialog';
 import { EmptyState } from '../../components/EmptyState';
 import { GradientButton } from '../../components/GradientButton';
+import { IconButton } from '../../components/IconButton';
 import { Screen } from '../../components/Screen';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { openTrackMenu } from '../../components/TrackMenu';
@@ -61,9 +63,13 @@ export default function LibraryScreen() {
           title={title}
           subtitle={t('{n} songs', { n: songs.length })}
           right={
-            <Pressable accessibilityRole="button" onPress={() => router.setParams({ source: undefined, artist: undefined, album: undefined })} hitSlop={10} accessibilityLabel={t('Clear filter')}>
+            <IconButton
+              onPress={() => router.setParams({ source: undefined, artist: undefined, album: undefined })}
+              label={t('Clear filter')}
+              style={{ marginRight: -13 }}
+            >
               <X size={22} color={colors.text} strokeWidth={icon.stroke} />
-            </Pressable>
+            </IconButton>
           }
         />
         <SongList songs={songs} />
@@ -84,12 +90,12 @@ export default function LibraryScreen() {
         title={t('Your Library')}
         subtitle={t('Your saved music in one place')}
         right={
-          <Pressable accessibilityRole="button" onPress={() => router.push('/search')} hitSlop={10} accessibilityLabel={t('Search')}>
+          <IconButton onPress={() => router.push('/search')} label={t('Search')} style={{ marginRight: -14 }}>
             <Search size={icon.size} color={colors.text} strokeWidth={icon.stroke} />
-          </Pressable>
+          </IconButton>
         }
       />
-      <View style={styles.chips}>
+      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('Show')}>
         {TABS.map((x) => (
           <Chip key={x.id} label={t(x.label)} active={tab === x.id} onPress={() => setTab(x.id)} />
         ))}
@@ -201,35 +207,32 @@ export function NewPlaylistModal({ visible, onClose }: { visible: boolean; onClo
   const [name, setName] = useState('');
   const create = useLibrary((s) => s.createPlaylist);
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Close')} />
-      <View style={styles.dialog}>
-        <Text style={type.title}>{t('New playlist')}</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          autoFocus
-          placeholder={t('Playlist name')}
-          placeholderTextColor={colors.textMuted}
-          style={styles.input}
-        />
-        <GradientButton
-          label={t('Create')}
-          disabled={!name.trim()}
-          onPress={async () => {
-            const p = await create(name.trim());
-            setName('');
-            onClose();
-            router.push(`/playlist/${p.id}`);
-          }}
-        />
-      </View>
-    </Modal>
+    <Dialog title={t('New playlist')} visible={visible} onClose={onClose}>
+      <TextInput
+        value={name}
+        onChangeText={setName}
+        autoFocus
+        aria-label={t('Playlist name')}
+        placeholder={t('Playlist name')}
+        placeholderTextColor={colors.textMuted}
+        style={styles.input}
+      />
+      <GradientButton
+        label={t('Create')}
+        disabled={!name.trim()}
+        onPress={async () => {
+          const p = await create(name.trim());
+          setName('');
+          onClose();
+          router.push(`/playlist/${p.id}`);
+        }}
+      />
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', gap: 8, marginBottom: 16, flexWrap: 'wrap' },
+  chips: { flexDirection: 'row', columnGap: 8, marginBottom: 8, flexWrap: 'wrap' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
   newRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
   newIcon: {
@@ -242,19 +245,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.6)' },
-  dialog: {
-    position: 'absolute',
-    left: 24,
-    right: 24,
-    top: '30%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: 20,
-    gap: 14,
-  },
   input: {
-    height: 48,
+    minHeight: 48,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceSunken,
     color: colors.text,
