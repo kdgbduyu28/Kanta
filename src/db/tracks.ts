@@ -1,5 +1,6 @@
 import type { Source } from '../../modules/kanta-media/src/types';
 import { newId } from '../lib/id';
+import { sameSong } from '../lib/normalize';
 import { bool, type Db, type Param } from './db';
 
 export type TrackKind = 'track' | 'album' | 'playlist';
@@ -56,46 +57,88 @@ export function toTrack(r: Row): Track {
   };
 }
 
-/** Insert, or update the existing row with the same source + sourceId (keeps its id and addedAt). */
-export async function upsertTrack(db: Db, t: TrackInput, now = Date.now()): Promise<Track> {
-  const existing = await db.get<Row>('SELECT * FROM tracks WHERE source = ? AND source_id = ?', [t.source, t.sourceId]);
-  if (existing) {
-    await db.run(
-      `UPDATE tracks SET kind = ?, link = ?, title = ?, artist = ?, album = ?, artwork_url = ?, duration_ms = ?,
-       liked = ?, details_fetched = ? WHERE id = ?`,
-      [
-        t.kind,
-        t.link || existing.link,
-        t.title,
-        t.artist,
-        t.album,
-        t.artworkUrl,
-        t.durationMs,
-        bool(t.liked || !!existing.liked),
-        bool(t.detailsFetched || !!existing.details_fetched),
-        existing.id,
-      ],
-    );
-    return (await getTrack(db, existing.id))!;
-  }
-  const id = t.id ?? newId();
-  await db.run(
-    `INSERT INTO tracks (id, source, kind, link, source_id, title, artist, album, artwork_url, duration_ms, liked,
-     added_at, details_fetched) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, t.source, t.kind, t.link, t.sourceId, t.title, t.artist, t.album, t.artworkUrl, t.durationMs, bool(t.liked), now, bool(t.detailsFetched)],
-  );
-  return (await getTrack(db, id))!;
+type Details = Pick<Track, 'title' | 'artist' | 'album' | 'artworkUrl' | 'durationMs'>;
+
+const isWeb = (url: string | null) => !!url?.startsWith('http');
+
+/**
+ * What a saved song shows after it is saved again. A song shared while offline arrives as a
+ * placeholder ("Spotify song"), which must not replace a real title; and details a page leaves out
+ * (YouTube gives no length) must not erase known ones. Files on the phone always follow the file.
+ */
+export function mergeDetails(old: Track, t: TrackInput): Details {
+  if (t.source === 'local') return t;
+  if (!t.detailsFetched && old.detailsFetched) return old;
+  return {
+    title: t.title || old.title,
+    artist: t.artist || old.artist,
+    album: t.album ?? old.album,
+    // A cover from Now Playing is a file in the cache, which Android may clear. A web one lasts.
+    artworkUrl: isWeb(old.artworkUrl) && !isWeb(t.artworkUrl) ? old.artworkUrl : (t.artworkUrl ?? old.artworkUrl),
+    durationMs: t.durationMs || old.durationMs,
+  };
 }
 
-export async function updateTrackDetails(
-  db: Db,
-  id: string,
-  d: { title: string; artist: string; album: string | null; artworkUrl: string | null; durationMs: number },
-): Promise<void> {
+/** Insert, or update the existing row with the same source + sourceId (keeps its id and addedAt). */
+export async function upsertTrack(db: Db, t: TrackInput, now = Date.now()): Promise<Track> {
+  return db.tx(async (d) => {
+    const row = await d.get<Row>('SELECT * FROM tracks WHERE source = ? AND source_id = ?', [t.source, t.sourceId]);
+    if (row) {
+      const old = toTrack(row);
+      const m = mergeDetails(old, t);
+      await d.run(
+        `UPDATE tracks SET kind = ?, link = ?, title = ?, artist = ?, album = ?, artwork_url = ?, duration_ms = ?,
+         liked = ?, details_fetched = ? WHERE id = ?`,
+        [
+          t.kind,
+          t.link || old.link,
+          m.title,
+          m.artist,
+          m.album,
+          m.artworkUrl,
+          m.durationMs,
+          bool(t.liked || old.liked),
+          bool(t.detailsFetched || old.detailsFetched),
+          old.id,
+        ],
+      );
+      return (await getTrack(d, old.id))!;
+    }
+    const id = t.id ?? newId();
+    await d.run(
+      `INSERT INTO tracks (id, source, kind, link, source_id, title, artist, album, artwork_url, duration_ms, liked,
+       added_at, details_fetched) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, t.source, t.kind, t.link, t.sourceId, t.title, t.artist, t.album, t.artworkUrl, t.durationMs, bool(t.liked), now, bool(t.detailsFetched)],
+    );
+    return (await getTrack(d, id))!;
+  });
+}
+
+/** Fills in looked-up details; anything the page didn't say keeps its old value. */
+export async function updateTrackDetails(db: Db, id: string, d: Details): Promise<void> {
   await db.run(
-    'UPDATE tracks SET title = ?, artist = ?, album = ?, artwork_url = ?, duration_ms = ?, details_fetched = 1 WHERE id = ?',
+    `UPDATE tracks SET title = COALESCE(NULLIF(?, ''), title), artist = COALESCE(NULLIF(?, ''), artist),
+     album = COALESCE(?, album), artwork_url = COALESCE(?, artwork_url),
+     duration_ms = COALESCE(NULLIF(?, 0), duration_ms), details_fetched = 1 WHERE id = ?`,
     [d.title, d.artist, d.album, d.artworkUrl, d.durationMs, id],
   );
+}
+
+/** Saved songs of one app that are the same song by normalized title and artist, playable ones first. */
+export async function findSameSongs(db: Db, song: { source: Source; title: string; artist: string }): Promise<Track[]> {
+  const rows = await db.all<Row>("SELECT * FROM tracks WHERE source = ? AND kind = 'track' ORDER BY link = '', added_at", [song.source]);
+  return rows.map(toTrack).filter((x) => sameSong(x, song));
+}
+
+/** Folds the duplicate `fromId` into `intoId`: its heart, playlist places and plays move over. */
+export async function mergeTracks(db: Db, fromId: string, intoId: string): Promise<void> {
+  if (fromId === intoId) return;
+  await db.tx(async (d) => {
+    await d.run('UPDATE playlist_tracks SET track_id = ? WHERE track_id = ?', [intoId, fromId]);
+    await d.run('UPDATE plays SET track_id = ? WHERE track_id = ?', [intoId, fromId]);
+    await d.run('UPDATE tracks SET liked = 1 WHERE id = ? AND EXISTS (SELECT 1 FROM tracks WHERE id = ? AND liked = 1)', [intoId, fromId]);
+    await d.run('DELETE FROM tracks WHERE id = ?', [fromId]);
+  });
 }
 
 export async function getTrack(db: Db, id: string): Promise<Track | null> {
@@ -151,15 +194,15 @@ export async function setLiked(db: Db, id: string, liked: boolean): Promise<void
 
 /** Deletes a track and closes the gaps it leaves in playlists. */
 export async function deleteTrack(db: Db, id: string): Promise<void> {
-  await db.tx(async () => {
-    const affected = await db.all<{ playlist_id: string }>(
+  await db.tx(async (d) => {
+    const affected = await d.all<{ playlist_id: string }>(
       'SELECT DISTINCT playlist_id FROM playlist_tracks WHERE track_id = ?',
       [id],
     );
-    await db.run('DELETE FROM playlist_tracks WHERE track_id = ?', [id]);
-    await db.run('UPDATE plays SET track_id = NULL WHERE track_id = ?', [id]);
-    await db.run('DELETE FROM tracks WHERE id = ?', [id]);
-    for (const { playlist_id } of affected) await renumber(db, playlist_id);
+    await d.run('DELETE FROM playlist_tracks WHERE track_id = ?', [id]);
+    await d.run('UPDATE plays SET track_id = NULL WHERE track_id = ?', [id]);
+    await d.run('DELETE FROM tracks WHERE id = ?', [id]);
+    for (const { playlist_id } of affected) await renumber(d, playlist_id);
   });
 }
 

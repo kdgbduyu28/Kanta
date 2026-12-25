@@ -75,14 +75,15 @@ const MIGRATIONS: string[] = [
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
-export async function migrate(db: Db): Promise<void> {
+/** Brings the file up to date in one transaction: it ends on the new version or stays as it was. */
+export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {
   await db.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)');
-  const row = await db.get<{ version: number }>('SELECT version FROM schema_version');
-  const current = row?.version ?? 0;
-  if (current >= MIGRATIONS.length) return;
-  await db.tx(async () => {
-    for (let v = current; v < MIGRATIONS.length; v++) await db.exec(MIGRATIONS[v]);
-    if (row) await db.run('UPDATE schema_version SET version = ?', [MIGRATIONS.length]);
-    else await db.run('INSERT INTO schema_version (version) VALUES (?)', [MIGRATIONS.length]);
+  await db.tx(async (d) => {
+    const row = await d.get<{ version: number }>('SELECT version FROM schema_version');
+    const current = row?.version ?? 0;
+    if (current >= migrations.length) return;
+    for (let v = current; v < migrations.length; v++) await d.exec(migrations[v]);
+    if (row) await d.run('UPDATE schema_version SET version = ?', [migrations.length]);
+    else await d.run('INSERT INTO schema_version (version) VALUES (?)', [migrations.length]);
   });
 }

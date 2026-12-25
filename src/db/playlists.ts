@@ -24,9 +24,9 @@ export async function renamePlaylist(db: Db, id: string, name: string, descripti
 }
 
 export async function deletePlaylist(db: Db, id: string): Promise<void> {
-  await db.tx(async () => {
-    await db.run('DELETE FROM playlist_tracks WHERE playlist_id = ?', [id]);
-    await db.run('DELETE FROM playlists WHERE id = ?', [id]);
+  await db.tx(async (d) => {
+    await d.run('DELETE FROM playlist_tracks WHERE playlist_id = ?', [id]);
+    await d.run('DELETE FROM playlists WHERE id = ?', [id]);
   });
 }
 
@@ -36,27 +36,32 @@ export async function getPlaylist(db: Db, id: string): Promise<Playlist | null> 
 }
 
 export async function addToPlaylist(db: Db, playlistId: string, trackId: string): Promise<void> {
-  const n = await db.get<{ n: number }>('SELECT COUNT(*) AS n FROM playlist_tracks WHERE playlist_id = ?', [playlistId]);
-  await db.run('INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, ?)', [
-    playlistId,
-    trackId,
-    n?.n ?? 0,
-  ]);
+  // One statement, so two quick taps can't both read the same last position.
+  await db.run(
+    `INSERT INTO playlist_tracks (playlist_id, track_id, position)
+     SELECT ?, ?, COALESCE(MAX(position) + 1, 0) FROM playlist_tracks WHERE playlist_id = ?`,
+    [playlistId, trackId, playlistId],
+  );
 }
 
-export async function removeFromPlaylist(db: Db, playlistId: string, position: number): Promise<void> {
-  await db.tx(async () => {
-    await db.run('DELETE FROM playlist_tracks WHERE playlist_id = ? AND position = ?', [playlistId, position]);
-    await renumber(db, playlistId);
+/**
+ * Removes one entry (the same song can be in a playlist twice, so the position decides which).
+ * The track id guards against a list that changed since the screen was drawn: when another song
+ * has moved into that position, nothing is removed.
+ */
+export async function removeFromPlaylist(db: Db, playlistId: string, position: number, trackId: string): Promise<void> {
+  await db.tx(async (d) => {
+    await d.run('DELETE FROM playlist_tracks WHERE playlist_id = ? AND position = ? AND track_id = ?', [playlistId, position, trackId]);
+    await renumber(d, playlistId);
   });
 }
 
 /** Moves the song at `from` to `to`, shifting the ones in between. */
 export async function movePlaylistTrack(db: Db, playlistId: string, from: number, to: number): Promise<void> {
   if (from === to) return;
-  await db.tx(async () => {
+  await db.tx(async (d) => {
     const ids = (
-      await db.all<{ track_id: string }>(
+      await d.all<{ track_id: string }>(
         'SELECT track_id FROM playlist_tracks WHERE playlist_id = ? ORDER BY position',
         [playlistId],
       )
@@ -64,9 +69,9 @@ export async function movePlaylistTrack(db: Db, playlistId: string, from: number
     if (from < 0 || from >= ids.length) return;
     const [moved] = ids.splice(from, 1);
     ids.splice(Math.max(0, Math.min(ids.length, to)), 0, moved);
-    await db.run('DELETE FROM playlist_tracks WHERE playlist_id = ?', [playlistId]);
+    await d.run('DELETE FROM playlist_tracks WHERE playlist_id = ?', [playlistId]);
     for (let i = 0; i < ids.length; i++) {
-      await db.run('INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, ?)', [playlistId, ids[i], i]);
+      await d.run('INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (?, ?, ?)', [playlistId, ids[i], i]);
     }
   });
 }

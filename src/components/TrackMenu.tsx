@@ -73,7 +73,7 @@ export function TrackMenuHost() {
             {item(ListPlus, t('Add to playlist'), () => useMenu.setState({ mode: 'pick' }))}
             {ctx.playlistId != null && ctx.position != null
               ? item(ListX, t('Remove from this playlist'), () => {
-                  void lib.removeFromPlaylist(ctx.playlistId!, ctx.position!);
+                  void lib.removeFromPlaylist(ctx.playlistId!, ctx.position!, track.id);
                   close();
                 })
               : null}

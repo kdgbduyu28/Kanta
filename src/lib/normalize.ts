@@ -25,3 +25,11 @@ export function normalizeArtist(s: string): string {
     .split(/,|&| feat\.? | ft\.? | x /i)[0];
   return main.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
+
+/** The same song by the same artist, whatever the app adds to the title ("- Remastered 2021"). */
+export function sameSong(a: { title: string; artist: string }, b: { title: string; artist: string }): boolean {
+  const title = normalizeTitle(a.title);
+  // A title with no letters or digits ("???") normalizes to nothing; compare those as written.
+  if (title !== normalizeTitle(b.title) || (!title && a.title !== b.title)) return false;
+  return normalizeArtist(a.artist) === normalizeArtist(b.artist);
+}
