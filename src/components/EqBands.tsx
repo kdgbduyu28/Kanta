@@ -13,7 +13,7 @@ const MAX = 12;
 /** The PDF's 9 vertical EQ sliders, ±12 dB, with a 0 dB line. */
 export function EqBands({ gainsDb, onChange, disabled }: Props) {
   return (
-    <View style={[styles.card, disabled && { opacity: 0.4 }]} pointerEvents={disabled ? 'none' : 'auto'}>
+    <View aria-disabled={disabled} style={[styles.card, disabled && { opacity: 0.4 }]} pointerEvents={disabled ? 'none' : 'auto'}>
       <View style={styles.scale} aria-hidden>
         <Text style={styles.scaleText}>+12 dB</Text>
         <Text style={styles.scaleText}>0 dB</Text>
